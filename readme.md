@@ -11,6 +11,9 @@ Built with plain HTML, CSS, and minimal JavaScript.
 ## Assets
 - `styles.css` - Global styles and layout
 - `script.js` - Navigation toggle, hero chip interactions, gallery modal, mobile gallery toggle
+- `landing.css` - Home page only: scroll choreography (reveals, pinned "Perfect for" fan, booking stepper, kinetic text band, card tilt)
+- `landing-motion.js` - Home page only: drives the scroll animations and lazy-loads the 3D stage
+- `landing-scene.js` - Home page only: Three.js stage (gel blob, 3D press-on nails, pearls, glitter) whose formations follow the scroll. Three.js is loaded from jsDelivr (`three@0.187.0`)
 - `Assets/Samples/` - Gallery images (1.jpg–12.jpg)
 
 ## Key Links
@@ -28,7 +31,12 @@ Replace or adjust the following directly in the HTML:
 - Review text
 - Google Maps iframe embed
 
+## Home page motion & 3D
+- Each home section has `data-scene="..."` (hero, halo, fan, wave, helix, drift, petals, bloom, rest); the 3D stage blends between these formations as you scroll.
+- Elements with `data-anchor="..."` tell a formation where to sit, so the 3D follows the responsive layout.
+- Visitors with "reduce motion" turned on, no WebGL, or Data Saver get the static page (CSS fallbacks for the hero bubbles and the swatch fan).
+
 ## Local Preview
-Open `index.html` directly in a browser.
+Serve the folder (the home page uses ES modules), e.g. `python3 -m http.server`, then open `http://localhost:8000/`.
 
 

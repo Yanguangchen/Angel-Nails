@@ -30,7 +30,25 @@
       href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="landing.css" />
+    <script>
+      /* Turn on scroll choreography only for visitors who have not asked for reduced motion.
+         If the motion module never boots (old browser, blocked script), show everything again. */
+      (function () {
+        var d = document.documentElement;
+        if (window.matchMedia && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          d.classList.add("motion-on");
+          setTimeout(function () {
+            if (!window.__angelMotionReady) d.classList.remove("motion-on");
+          }, 3000);
+        }
+      })();
+    </script>
+    <script nomodule>
+      document.documentElement.classList.remove("motion-on");
+    </script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -135,7 +153,10 @@
       }
     </script>
   </head>
-  <body>
+  <body class="landing">
+    <div class="scene3d" aria-hidden="true"></div>
+    <div class="scroll-progress" aria-hidden="true"></div>
+
     <header class="site-header">
       <div class="container nav-wrap">
         <a class="logo" href="index.html">Angel Nails</a>
@@ -204,27 +225,27 @@
     </div>
 
     <main>
-      <section class="hero fade-in">
+      <section class="hero" data-scene="hero">
         <div class="container hero-content">
-          <div>
-            <p class="eyebrow">Hand-Crafted Nail Art &bull; Roxy Square, Singapore</p>
-            <h1>
-              Salon-Grade Artistry.
-              <span class="text-shimmer-loop">Zero Damage</span>.
-              Every Time.
+          <div class="hero-copy">
+            <p class="eyebrow" data-intro style="--i: 0">Hand-Crafted Nail Art &bull; Roxy Square, Singapore</p>
+            <h1 class="hero-title">
+              <span class="line"><span class="line-inner" style="--i: 1">Salon-Grade Artistry.</span></span>
+              <span class="line"><span class="line-inner" style="--i: 2"><span class="text-shimmer-loop">Zero Damage</span>.</span></span>
+              <span class="line"><span class="line-inner" style="--i: 3">Every Time.</span></span>
             </h1>
-            <p class="lead">
+            <p class="lead" data-intro style="--i: 4">
               Complex nail art that takes 3 hours to perfect, applied gently by hand
               &mdash; no drills, no fumes, no shortcuts. Walk out in under an hour
               with nails that last weeks and keep your naturals healthy.
             </p>
-            <div class="hero-trust-bar">
+            <div class="hero-trust-bar" data-intro style="--i: 5">
               <span class="trust-badge">10+ years at Roxy Square</span>
               <span class="trust-badge">Walk-ins welcome</span>
               <span class="trust-badge">Transparent pricing</span>
               <span class="trust-badge">WhatsApp booking available</span>
             </div>
-            <div class="hero-picker" aria-label="Highlight services">
+            <div class="hero-picker" aria-label="Highlight services" data-intro style="--i: 6">
               <button class="hero-chip active" type="button" data-text="Precision gelish & classic finishes — hand-painted detail, gentle cuticle care, and chip-resistant shine that lasts 3–4 weeks.">
                 Nails & Gelish
               </button>
@@ -238,14 +259,15 @@
                 IPL Hair Removal
               </button>
             </div>
-            <p class="hero-focus" id="hero-focus">Precision gelish & classic finishes — hand-painted detail, gentle cuticle care, and chip-resistant shine that lasts 3–4 weeks.</p>
-            <div class="button-row">
+            <p class="hero-focus" id="hero-focus" data-intro style="--i: 7">Precision gelish & classic finishes — hand-painted detail, gentle cuticle care, and chip-resistant shine that lasts 3–4 weeks.</p>
+            <div class="button-row" data-intro style="--i: 8">
               <a class="btn primary" href="https://wa.me/6596363537">Book on WhatsApp &rarr;</a>
               <a class="btn secondary" href="tel:+6596363537">Call 9636 3537</a>
             </div>
-            <p class="subtle">Walk-ins welcome &bull; Same-day appointments available</p>
+            <p class="subtle" data-intro style="--i: 9">Walk-ins welcome &bull; Same-day appointments available</p>
           </div>
-          <div class="hero-visual bubbles">
+          <div class="hero-visual bubbles" data-anchor="hero" aria-hidden="true">
+            <span class="hero-scroll-cue">Scroll to explore</span>
             <span class="hero-accent hero-accent-one"></span>
             <span class="hero-accent hero-accent-two"></span>
             <span class="hero-accent hero-accent-three"></span>
@@ -257,7 +279,7 @@
             <span class="hero-accent hero-accent-nine"></span>
             <span class="hero-accent hero-accent-ten"></span>
           </div>
-          <div class="hero-card">
+          <div class="hero-card" data-intro style="--i: 10">
             <h2>Opening Hours</h2>
             <p>9:00 AM &ndash; 9 PM, Everyday</p>
             <h2>Address</h2>
@@ -270,21 +292,21 @@
         </div>
       </section>
 
-      <section class="section fade-in">
+      <section class="section scene-why" data-scene="halo">
         <div class="container">
           <div class="section-head">
-            <h2>Why customers choose Angel Nails</h2>
+            <h2 data-reveal="words">Why customers choose Angel Nails</h2>
           </div>
-          <div class="card-grid">
-            <article class="service-card">
+          <div class="card-grid" data-anchor="halo" data-stagger>
+            <article class="service-card tilt" data-reveal="card">
               <h3>Gentle nail preparation</h3>
               <p class="card-value">We protect your natural nails and avoid aggressive filing.</p>
             </article>
-            <article class="service-card">
+            <article class="service-card tilt" data-reveal="card">
               <h3>Gel polish that lasts</h3>
               <p class="card-value">Proper preparation and curing help your manicure stay beautiful longer.</p>
             </article>
-            <article class="service-card">
+            <article class="service-card tilt" data-reveal="card">
               <h3>Clear pricing before we start</h3>
               <p class="card-value">Send us your design reference and we will quote before your appointment.</p>
             </article>
@@ -292,114 +314,136 @@
         </div>
       </section>
 
-      <section class="section alt fade-in">
+      <section class="section alt scene-pin" data-scene="fan" id="perfect-for">
+        <div class="pin-track">
+          <div class="pin-sticky">
+            <div class="container pin-layout">
+              <div class="pin-copy">
+                <div class="section-head">
+                  <h2 data-reveal="words">Perfect for customers who want</h2>
+                </div>
+                <ol class="pin-list">
+                  <li class="pin-item"><span class="pin-index" aria-hidden="true">01</span><span class="pin-text">Gel polish that lasts longer</span></li>
+                  <li class="pin-item"><span class="pin-index" aria-hidden="true">02</span><span class="pin-text">Gentle manicure and pedicure care</span></li>
+                  <li class="pin-item"><span class="pin-index" aria-hidden="true">03</span><span class="pin-text">Nail art based on photo references</span></li>
+                  <li class="pin-item"><span class="pin-index" aria-hidden="true">04</span><span class="pin-text">Clear pricing before starting</span></li>
+                  <li class="pin-item"><span class="pin-index" aria-hidden="true">05</span><span class="pin-text">A convenient salon near Marine Parade and East Coast Road</span></li>
+                </ol>
+                <div class="pin-meter" aria-hidden="true"><span class="pin-meter-fill"></span></div>
+              </div>
+              <div class="pin-visual" data-anchor="fan" aria-hidden="true">
+                <div class="swatch-fan">
+                  <span style="--k: 0"></span>
+                  <span style="--k: 1"></span>
+                  <span style="--k: 2"></span>
+                  <span style="--k: 3"></span>
+                  <span style="--k: 4"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section scene-steps" data-scene="wave">
         <div class="container">
           <div class="section-head">
-            <h2>Perfect for customers who want</h2>
+            <h2 data-reveal="words">How to book</h2>
           </div>
-          <ol>
-            <li>Gel polish that lasts longer</li>
-            <li>Gentle manicure and pedicure care</li>
-            <li>Nail art based on photo references</li>
-            <li>Clear pricing before starting</li>
-            <li>A convenient salon near Marine Parade and East Coast Road</li>
+          <ol class="steps" data-anchor="wave" data-stagger>
+            <li class="step" data-reveal="up"><span class="step-dot" aria-hidden="true">1</span><span class="step-label">Tap WhatsApp</span></li>
+            <li class="step" data-reveal="up"><span class="step-dot" aria-hidden="true">2</span><span class="step-label">Send your preferred date and time</span></li>
+            <li class="step" data-reveal="up"><span class="step-dot" aria-hidden="true">3</span><span class="step-label">Tell us the service you want</span></li>
+            <li class="step" data-reveal="up"><span class="step-dot" aria-hidden="true">4</span><span class="step-label">Send a photo reference for nail art</span></li>
+            <li class="step" data-reveal="up"><span class="step-dot" aria-hidden="true">5</span><span class="step-label">We confirm the slot and price</span></li>
           </ol>
         </div>
       </section>
 
-      <section class="section fade-in">
+      <section class="section scene-services" data-scene="helix">
         <div class="container">
           <div class="section-head">
-            <h2>How to book</h2>
+            <h2 data-reveal="words">Most-Loved Services</h2>
+            <a class="btn ghost" href="services.html" data-reveal="up">View full price list &rarr;</a>
           </div>
-          <ol>
-            <li>Tap WhatsApp</li>
-            <li>Send your preferred date and time</li>
-            <li>Tell us the service you want</li>
-            <li>Send a photo reference for nail art</li>
-            <li>We confirm the slot and price</li>
-          </ol>
-        </div>
-      </section>
-      <section class="section fade-in">
-        <div class="container">
-          <div class="section-head">
-            <h2>Most-Loved Services</h2>
-            <a class="btn ghost" href="services.html">View full price list &rarr;</a>
-          </div>
-          <div class="card-grid">
-            <article class="service-card">
+          <div class="card-grid" data-anchor="helix" data-stagger>
+            <article class="service-card tilt" data-reveal="card">
               <h3>Express Manicure</h3>
               <p class="card-value">Quick shape, buff & polish — healthy nails in 20 minutes flat.</p>
-              <p class="price">$20</p>
+              <p class="price" data-count>$20</p>
               <a class="btn secondary btn-pill-trust" href="service-categories-trust.html#nail-services">Why choose us</a>
             </article>
-            <article class="service-card">
+            <article class="service-card tilt" data-reveal="card">
               <h3>Express Pedicure</h3>
               <p class="card-value">Clean, smooth feet with cuticle care — no harsh scraping, no rush.</p>
-              <p class="price">$20</p>
+              <p class="price" data-count>$20</p>
               <a class="btn secondary btn-pill-trust" href="service-categories-trust.html#nail-services">Why choose us</a>
             </article>
-            <article class="service-card">
+            <article class="service-card tilt" data-reveal="card">
               <h3>Express Gel Polish Manicure</h3>
               <p class="card-value">Chip-resistant shine that lasts 3&ndash;4 weeks. Gentle soak-off, zero damage.</p>
-              <p class="price">$35</p>
+              <p class="price" data-count>$35</p>
               <a class="btn secondary btn-pill-trust" href="service-categories-trust.html#nail-services">Why choose us</a>
             </article>
-            <article class="service-card">
+            <article class="service-card tilt" data-reveal="card">
               <h3>Express Gel Polish Pedi</h3>
               <p class="card-value">Sandal-ready toes with long-lasting gel colour &amp; careful cuticle work.</p>
-              <p class="price">$38</p>
+              <p class="price" data-count>$38</p>
               <a class="btn secondary btn-pill-trust" href="service-categories-trust.html#nail-services">Why choose us</a>
             </article>
-            <article class="service-card">
+            <article class="service-card tilt" data-reveal="card">
               <h3>Full Classic Manicure + Gel Polish</h3>
               <p class="card-value">The full ritual — soak, shape, cuticle, massage, and gel finish for flawless, salon-quality nails.</p>
-              <p class="price">$45</p>
+              <p class="price" data-count>$45</p>
               <a class="btn secondary btn-pill-trust" href="service-categories-trust.html#nail-services">Why choose us</a>
             </article>
-            <article class="service-card">
+            <article class="service-card tilt" data-reveal="card">
               <h3>Full Classic Pedicure + Gel Polish</h3>
               <p class="card-value">Deep pedi with callus care, hydrating mask, and glossy gel — your feet deserve this.</p>
-              <p class="price">$55</p>
+              <p class="price" data-count>$55</p>
               <a class="btn secondary btn-pill-trust" href="service-categories-trust.html#nail-services">Why choose us</a>
             </article>
           </div>
         </div>
       </section>
 
-      <section class="section alt fade-in">
+      <div class="scroll-band" aria-hidden="true">
+        <div class="band-row band-row-a">Hand-Painted &#10022; Salon-Grade &#10022; Zero Damage &#10022; Hand-Painted &#10022; Salon-Grade &#10022; Zero Damage &#10022; Hand-Painted &#10022; Salon-Grade &#10022; Zero Damage &#10022; Hand-Painted &#10022; Salon-Grade &#10022; Zero Damage &#10022; </div>
+        <div class="band-row band-row-b">Gel That Lasts &#10022; Roxy Square &#10022; Walk-ins Welcome &#10022; Gel That Lasts &#10022; Roxy Square &#10022; Walk-ins Welcome &#10022; Gel That Lasts &#10022; Roxy Square &#10022; Walk-ins Welcome &#10022; Gel That Lasts &#10022; Roxy Square &#10022; Walk-ins Welcome &#10022; </div>
+      </div>
+
+      <section class="section alt scene-gallery" data-scene="drift">
         <div class="container">
           <div class="section-head">
-            <h2>Gallery</h2>
+            <h2 data-reveal="words">Gallery</h2>
           </div>
-          <div class="gallery-grid collapsed" id="gallery-grid">
+          <div class="gallery-grid collapsed" id="gallery-grid" data-stagger>
             <!-- Replace gallery images here -->
-            <figure class="gallery-item" data-full="Assets/Samples/1.jpeg">
+            <figure class="gallery-item" data-reveal="clip" data-full="Assets/Samples/1.jpeg">
               <img src="Assets/Samples/1.jpeg" alt="Nail design 1" width="480" height="480" loading="lazy" />
             </figure>
-            <figure class="gallery-item" data-full="Assets/Samples/2.webp">
+            <figure class="gallery-item" data-reveal="clip" data-full="Assets/Samples/2.webp">
               <img src="Assets/Samples/2.webp" alt="Nail design 2" width="480" height="480" loading="lazy" />
             </figure>
-            <figure class="gallery-item" data-full="Assets/Samples/3.jpg">
+            <figure class="gallery-item" data-reveal="clip" data-full="Assets/Samples/3.jpg">
               <img src="Assets/Samples/3.jpg" alt="Nail design 3" width="480" height="480" loading="lazy" />
             </figure>
-            <figure class="gallery-item" data-full="Assets/Samples/4.jpg">
+            <figure class="gallery-item" data-reveal="clip" data-full="Assets/Samples/4.jpg">
               <img src="Assets/Samples/4.jpg" alt="Nail design 4" width="480" height="480" loading="lazy" />
             </figure>
-            <figure class="gallery-item" data-full="Assets/Samples/5.png">
+            <figure class="gallery-item" data-reveal="clip" data-full="Assets/Samples/5.png">
               <img src="Assets/Samples/5.png" alt="Nail design 5" width="480" height="480" loading="lazy" />
             </figure>
-            <figure class="gallery-item" data-full="Assets/Samples/6.jpg">
+            <figure class="gallery-item" data-reveal="clip" data-full="Assets/Samples/6.jpg">
               <img src="Assets/Samples/6.jpg" alt="Nail design 6" width="480" height="480" loading="lazy" />
             </figure>
-            <figure class="gallery-item" data-full="Assets/Samples/7.jpg">
+            <figure class="gallery-item" data-reveal="clip" data-full="Assets/Samples/7.jpg">
               <img src="Assets/Samples/7.jpg" alt="Nail design 7" width="480" height="480" loading="lazy" />
             </figure>
-            <figure class="gallery-item" data-full="Assets/Samples/8.jpg">
+            <figure class="gallery-item" data-reveal="clip" data-full="Assets/Samples/8.jpg">
               <img src="Assets/Samples/8.jpg" alt="Nail design 8" width="480" height="480" loading="lazy" />
             </figure>
-            <figure class="gallery-item" data-full="Assets/Samples/9.jpg">
+            <figure class="gallery-item" data-reveal="clip" data-full="Assets/Samples/9.jpg">
               <img src="Assets/Samples/9.jpg" alt="Nail design 9" width="480" height="480" loading="lazy" />
             </figure>
           </div>
@@ -411,24 +455,24 @@
         </div>
       </section>
 
-      <section class="section fade-in">
+      <section class="section scene-reviews" data-scene="petals">
         <div class="container">
           <div class="section-head">
-            <h2>Reviews</h2>
-            <p>Rated highly by local customers on Google.</p>
-            <a class="btn ghost" href="https://g.page/r/CQoE1DGoEiIeEBM/review" target="_blank" rel="noreferrer">View on Google</a>
+            <h2 data-reveal="words">Reviews</h2>
+            <p data-reveal="up">Rated highly by local customers on Google.</p>
+            <a class="btn ghost" href="https://g.page/r/CQoE1DGoEiIeEBM/review" target="_blank" rel="noreferrer" data-reveal="up">View on Google</a>
           </div>
-          <div class="review-grid">
+          <div class="review-grid" data-anchor="petals" data-stagger>
             <!-- Replace review text here -->
-            <article class="review-card">
+            <article class="review-card tilt" data-reveal="card">
               <p>“My gel manicure lasted almost 4 weeks without lifting. The staff were gentle and explained the price before starting.”</p>
               <span>— Mei L.</span>
             </article>
-            <article class="review-card">
+            <article class="review-card tilt" data-reveal="card">
               <p>“I showed them a nail art reference and they recreated it beautifully. Very careful work.”</p>
               <span>— Chloe T.</span>
             </article>
-            <article class="review-card">
+            <article class="review-card tilt" data-reveal="card">
               <p>“Clean tools, patient service, and a smooth WhatsApp booking process. I felt looked after from start to finish.”</p>
               <span>— Sarah N.</span>
             </article>
@@ -436,39 +480,40 @@
         </div>
       </section>
 
-      <section class="section about-section fade-in" id="about">
+      <section class="section about-section" id="about" data-scene="bloom">
         <div class="container about-grid">
-          <div class="about-text">
-            <p class="eyebrow">Our Story</p>
-            <h2>Craftsmanship Over Shortcuts</h2>
-            <p>
+          <div class="about-visual" data-anchor="bloom" aria-hidden="true"></div>
+          <div class="about-text" data-stagger>
+            <p class="eyebrow" data-reveal="up">Our Story</p>
+            <h2 data-reveal="words">Craftsmanship Over Shortcuts</h2>
+            <p data-reveal="up">
               Angel Nails was built on one belief: you shouldn't have to choose between
               beautiful nails and healthy nails. Every service at our Roxy Square studio
               is performed by hand &mdash; no electric drills on natural nails, no harsh
               acrylics unless you want them, and sterilised tools for every single client.
             </p>
-            <p>
+            <p data-reveal="up">
               Our nail artists train in precision gel work and hand-painted art because
               the details matter. A perfectly aligned French tip, a gradient that fades
               just right, rhinestone placement that stays put for weeks &mdash; that's what
               separates a nail salon from a nail experience.
             </p>
-            <div class="about-stats">
+            <div class="about-stats" data-reveal="up">
               <div class="about-stat">
-                <strong>10+</strong>
+                <strong data-count>10+</strong>
                 <span>Years of experience</span>
               </div>
               <div class="about-stat">
-                <strong>7 Days</strong>
+                <strong data-count>7 Days</strong>
                 <span>Open every week</span>
               </div>
             </div>
-            <p>
+            <p data-reveal="up">
               We price fairly for the craft involved &mdash; and we explain every option
               and cost before we start, so there are never surprises at the desk. That
               transparency is why guests keep coming back.
             </p>
-            <div class="button-row">
+            <div class="button-row" data-reveal="up">
               <a class="btn primary" href="https://wa.me/6596363537">Book Your Visit &rarr;</a>
               <a class="btn ghost" href="service-categories-trust.html">See Our Standards</a>
             </div>
@@ -476,20 +521,20 @@
         </div>
       </section>
 
-      <section class="section alt fade-in">
+      <section class="section alt scene-location" data-scene="rest">
         <div class="container location">
-          <div>
-            <h2>Find us at Roxy Square</h2>
-            <p>
+          <div data-stagger>
+            <h2 data-reveal="words">Find us at Roxy Square</h2>
+            <p data-reveal="up">
               <!-- Replace directions here -->
               Minutes from the main entrance. Parking and public transport nearby.
             </p>
-            <div class="button-row">
+            <div class="button-row" data-reveal="up">
               <a class="btn primary" href="https://wa.me/6596363537">Book on WhatsApp</a>
               <a class="btn secondary" href="https://www.google.com/maps/search/?api=1&query=Roxy+Square+Singapore" target="_blank" rel="noreferrer">Get directions</a>
             </div>
           </div>
-          <div class="map">
+          <div class="map" data-reveal="clip">
             <!-- Replace Google map iframe URL here -->
             <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d6029.922769543844!2d103.90486247079927!3d1.303249223461172!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31da19b0ae415f67%3A0x1e2212a831d4040a!2sAngel%20Nails!5e1!3m2!1sen!2ssg!4v1770220346402!5m2!1sen!2ssg" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
           </div>
@@ -564,5 +609,6 @@
     </button>
 
     <script src="script.js"></script>
+    <script type="module" src="landing-motion.js"></script>
   </body>
 </html>
