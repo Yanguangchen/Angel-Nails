@@ -32,17 +32,15 @@ export const pinProgress = (el) => {
 
 /** Shared with the 3D scene. */
 export const motionState = {
-  heroTheme: 0,
   pinEl: $(".scene-pin"),
 };
 
 /* ---------------------------------------------------------------
- * Hero chips also re-tint the 3D gel and animate the copy swap.
+ * Hero chips: animate the copy swap.
  * ------------------------------------------------------------- */
 const heroFocus = $("#hero-focus");
-$$(".hero-chip").forEach((chip, index) => {
+$$(".hero-chip").forEach((chip) => {
   chip.addEventListener("click", () => {
-    motionState.heroTheme = index;
     if (!motionOn || !heroFocus) return;
     heroFocus.classList.remove("is-swapping");
     void heroFocus.offsetWidth;
@@ -57,7 +55,7 @@ if (motionOn) {
 function initChoreography() {
   // Let the masked hero lines release their overflow once the intro is over
   // so the shimmer glow on "Zero Damage" is never clipped.
-  setTimeout(() => root.classList.add("intro-done"), 2100);
+  setTimeout(() => root.classList.add("intro-done"), 3000);
 
   /* ---------- Split headings into words ---------- */
   $$('[data-reveal="words"]').forEach((el) => {
@@ -88,7 +86,7 @@ function initChoreography() {
     const items = $$("[data-reveal]", group).filter(
       (el) => el.closest("[data-stagger]") === group
     );
-    const step = group.classList.contains("gallery-grid") ? 70 : 110;
+    const step = group.classList.contains("gallery-grid") ? 110 : 170;
     items.forEach((el, i) => {
       const slot = group.classList.contains("gallery-grid") ? i % 3 + Math.floor(i / 3) * 0.5 : i;
       el.style.setProperty("--d", `${Math.round(Math.min(slot, 6) * step)}ms`);
@@ -167,7 +165,7 @@ function initChoreography() {
 
     if (steps && stepItems.length) {
       const r = steps.getBoundingClientRect();
-      const p = clamp((vh * 0.82 - r.top) / (r.height + vh * 0.32));
+      const p = clamp((vh * 0.85 - r.top) / (r.height + vh * 0.5));
       steps.style.setProperty("--steps-p", p.toFixed(4));
       const lit = p <= 0 ? -1 : Math.floor(p * (stepItems.length - 1) + 0.02);
       if (lit !== litSteps) {
@@ -187,7 +185,7 @@ function initChoreography() {
       const r = gallery.getBoundingClientRect();
       if (r.bottom > 0 && r.top < vh) {
         const p = (vh - r.top) / (vh + r.height) - 0.5;
-        gallery.style.setProperty("--gallery-par", (p * -90).toFixed(1));
+        gallery.style.setProperty("--gallery-par", (p * -50).toFixed(1));
       }
     }
   };
@@ -258,11 +256,11 @@ function startCount(el) {
   const target = parseInt(match[0], 10);
   const before = finalText.slice(0, match.index);
   const after = finalText.slice(match.index + match[0].length);
-  const duration = 1300 + Math.min(target, 60) * 8;
+  const duration = 2200 + Math.min(target, 60) * 10;
   const start = performance.now();
   const tick = (now) => {
     const t = clamp((now - start) / duration);
-    const eased = 1 - Math.pow(1 - t, 4);
+    const eased = 1 - Math.pow(1 - t, 3);
     el.textContent = t < 1 ? `${before}${Math.round(target * eased)}${after}` : finalText;
     if (t < 1) requestAnimationFrame(tick);
   };

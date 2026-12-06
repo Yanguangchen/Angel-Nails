@@ -3,19 +3,19 @@
  *
  * One fixed, transparent WebGL canvas sits behind the page. As the
  * visitor scrolls, every section with [data-scene] asks the stage for a
- * "formation": the iridescent gel blob and ten glossy press-on nails
- * glide, swoop and spin from one arrangement to the next. Formations can
+ * "formation": ten glossy press-on nails, pearls and glitter glide and
+ * turn slowly from one arrangement to the next. Formations can
  * lock onto a DOM element ([data-anchor]) so the 3D always lines up with
  * the responsive layout.
  *
- *   hero   – nails orbit the gel drop beside the headline
+ *   hero   – a slowly turning cluster of nails beside the headline
  *   halo   – a tilted ring behind the glass "why" cards
  *   fan    – pinned: a swatch fan that opens and gets painted, blade by blade
  *   wave   – a ribbon under the booking steps
  *   helix  – a double helix behind the service cards
  *   drift  – nails peek from the page edges around the gallery
  *   petals – nails fall like petals behind the reviews
- *   bloom  – a flower of nails blooms beside "Our Story"
+ *   bloom  – a flower of nails, with a pearl heart, beside "Our Story"
  *   rest   – everything settles into the background
  * ===================================================================== */
 
@@ -24,6 +24,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.187.0/+esm";
 const TAU = Math.PI * 2;
 const CAM_Z = 11;
 const FOV = 32;
+// Overall pace of the idle motion (orbits, tumbles, falling petals).
+const PACE = 0.55;
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -76,25 +78,6 @@ const NAILS = [
   { shape: "stiletto", base: "#e27d9b", tip: "#a8405f", finish: "ombre", swatch: "#c9a3d4" },
   { shape: "oval", base: "#efcbbb", tip: "#fff8f6", finish: "french", swatch: "#ead2b4", chrome: true },
 ];
-
-// Gel colours the hero chips switch between (light → deep).
-const HERO_THEMES = [
-  ["#f9cdd9", "#dc7896"], // Nails & Gelish
-  ["#ecd0ea", "#a2659a"], // Lashes & Brows
-  ["#fcdcc8", "#e3907f"], // Waxing & Facial
-  ["#f1ebfb", "#a597d6"], // IPL Hair Removal
-];
-
-const BLOB_COLORS = {
-  halo: ["#f9d2dc", "#e3869f"],
-  fan: ["#fffaf7", "#ead2da"],
-  wave: ["#f9dfd0", "#e59f9d"],
-  helix: ["#f7c3d2", "#c8597b"],
-  drift: ["#f7e4d2", "#e3a3b4"],
-  petals: ["#f4d8ee", "#d68aae"],
-  bloom: ["#f9e4cd", "#df859f"],
-  rest: ["#fcebf0", "#e6a6b9"],
-};
 
 const GLITTER_COLORS = ["#d97a96", "#c9a27a", "#e8a2b6", "#b85a72", "#d6b07c", "#f0b2c4", "#a95f8d"];
 
@@ -155,118 +138,6 @@ function buildNailGeometry(profile, { width = 0.58, thickness = 0.08, curve = 1.
 /* ---------------------------------------------------------------
  * Shaders
  * ------------------------------------------------------------- */
-
-const SIMPLEX_NOISE = /* glsl */ `
-vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-vec4 permute(vec4 x) { return mod289(((x * 34.0) + 10.0) * x); }
-vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
-float snoise(vec3 v) {
-  const vec2 C = vec2(1.0 / 6.0, 1.0 / 3.0);
-  const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
-  vec3 i = floor(v + dot(v, C.yyy));
-  vec3 x0 = v - i + dot(i, C.xxx);
-  vec3 g = step(x0.yzx, x0.xyz);
-  vec3 l = 1.0 - g;
-  vec3 i1 = min(g.xyz, l.zxy);
-  vec3 i2 = max(g.xyz, l.zxy);
-  vec3 x1 = x0 - i1 + C.xxx;
-  vec3 x2 = x0 - i2 + C.yyy;
-  vec3 x3 = x0 - D.yyy;
-  i = mod289(i);
-  vec4 p = permute(permute(permute(
-    i.z + vec4(0.0, i1.z, i2.z, 1.0)) +
-    i.y + vec4(0.0, i1.y, i2.y, 1.0)) +
-    i.x + vec4(0.0, i1.x, i2.x, 1.0));
-  float n_ = 0.142857142857;
-  vec3 ns = n_ * D.wyz - D.xzx;
-  vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
-  vec4 x_ = floor(j * ns.z);
-  vec4 y_ = floor(j - 7.0 * x_);
-  vec4 x = x_ * ns.x + ns.yyyy;
-  vec4 y = y_ * ns.x + ns.yyyy;
-  vec4 h = 1.0 - abs(x) - abs(y);
-  vec4 b0 = vec4(x.xy, y.xy);
-  vec4 b1 = vec4(x.zw, y.zw);
-  vec4 s0 = floor(b0) * 2.0 + 1.0;
-  vec4 s1 = floor(b1) * 2.0 + 1.0;
-  vec4 sh = -step(h, vec4(0.0));
-  vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;
-  vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
-  vec3 p0 = vec3(a0.xy, h.x);
-  vec3 p1 = vec3(a0.zw, h.y);
-  vec3 p2 = vec3(a1.xy, h.z);
-  vec3 p3 = vec3(a1.zw, h.w);
-  vec4 norm = taylorInvSqrt(vec4(dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3)));
-  p0 *= norm.x;
-  p1 *= norm.y;
-  p2 *= norm.z;
-  p3 *= norm.w;
-  vec4 m = max(0.5 - vec4(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), 0.0);
-  m = m * m;
-  return 105.0 * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
-}
-`;
-
-function makeBlobMaterial(uniforms) {
-  const material = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff,
-    roughness: 0.16,
-    metalness: 0.0,
-    clearcoat: 1,
-    clearcoatRoughness: 0.06,
-    iridescence: 1,
-    iridescenceIOR: 1.28,
-    iridescenceThicknessMinimum: 140,
-    iridescenceThicknessMaximum: 460,
-    sheen: 0.5,
-    sheenRoughness: 0.45,
-    sheenColor: new THREE.Color("#ffd3de"),
-  });
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        "#include <common>",
-        /* glsl */ `#include <common>
-        uniform float uTime;
-        uniform float uAmp;
-        uniform float uFreq;
-        varying vec3 vBlobPos;
-        ${SIMPLEX_NOISE}
-        vec3 blobDisplace(vec3 p) {
-          vec3 n = normalize(p);
-          float d = snoise(n * uFreq + vec3(0.0, uTime * 0.2, uTime * 0.12));
-          d += 0.16 * snoise(n * uFreq * 2.0 - vec3(uTime * 0.15));
-          return n * (1.0 + d * uAmp);
-        }`
-      )
-      .replace(
-        "#include <beginnormal_vertex>",
-        /* glsl */ `
-        vec3 bN = normalize(position);
-        vec3 bT = normalize(cross(bN, abs(bN.y) > 0.98 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)));
-        vec3 bB = normalize(cross(bN, bT));
-        vec3 bP0 = blobDisplace(position);
-        vec3 bP1 = blobDisplace(bN + bT * 0.015);
-        vec3 bP2 = blobDisplace(bN + bB * 0.015);
-        vec3 objectNormal = normalize(cross(bP1 - bP0, bP2 - bP0));`
-      )
-      .replace("#include <begin_vertex>", "vec3 transformed = bP0;\nvBlobPos = bP0;");
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "#include <common>",
-        "#include <common>\nuniform vec3 uColA;\nuniform vec3 uColB;\nvarying vec3 vBlobPos;"
-      )
-      .replace(
-        "#include <color_fragment>",
-        /* glsl */ `#include <color_fragment>
-        float blobMix = smoothstep(-1.15, 1.15, vBlobPos.y * 0.85 + vBlobPos.x * 0.35);
-        diffuseColor.rgb = mix(uColB, uColA, blobMix);`
-      );
-  };
-  return material;
-}
 
 function makeNailMaterial(def, uniforms) {
   const material = new THREE.MeshPhysicalMaterial({
@@ -335,7 +206,7 @@ function makeGlitterMaterial(uniforms) {
         float z = position.z;
         float k = (uCamZ - z) / uCamZ;
         float hh = uSpan.y * k * 1.15;
-        float y = position.y * hh + uScroll * 0.5 * (0.55 + 0.45 * aSeed.z);
+        float y = position.y * hh + uScroll * 0.3 * (0.55 + 0.45 * aSeed.z);
         y = mod(y + hh, 2.0 * hh) - hh;
         float x = position.x * uSpan.x * k * 1.04 + sin(uTime * 0.35 + aSeed.y * 6.2831) * 0.08;
         vec4 mv = modelViewMatrix * vec4(x, y, z, 1.0);
@@ -465,21 +336,6 @@ export async function initScene({ container, state, pinProgress }) {
     view.L = view.portrait ? view.S * 0.3 : view.S * 0.19;
   };
 
-  /* ---------- gel blob ---------- */
-  const blobUniforms = {
-    uTime: { value: 0 },
-    uAmp: { value: 0.16 },
-    uFreq: { value: 0.72 },
-    uColA: { value: new THREE.Color(HERO_THEMES[0][0]) },
-    uColB: { value: new THREE.Color(HERO_THEMES[0][1]) },
-  };
-  const blob = new THREE.Mesh(
-    new THREE.SphereGeometry(1, compact ? 112 : 160, compact ? 84 : 120),
-    makeBlobMaterial(blobUniforms)
-  );
-  blob.frustumCulled = false;
-  scene.add(blob);
-
   /* ---------- nails ---------- */
   const rand = seededRandom(20260412);
   const geometries = {};
@@ -549,6 +405,11 @@ export async function initScene({ container, state, pinProgress }) {
   );
   pearls.frustumCulled = false;
   scene.add(pearls);
+
+  // A single pearl that rivets the swatch fan and sits at the heart of the bloom.
+  const heart = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), pearls.material.clone());
+  heart.visible = false;
+  scene.add(heart);
 
   const gemField = makeField(compact ? 6 : 11, "gem");
   const gemGeometry = new THREE.OctahedronGeometry(1, 0);
@@ -649,35 +510,25 @@ export async function initScene({ container, state, pinProgress }) {
   const quatTmp = new THREE.Quaternion();
   const unitX = new THREE.Vector3(1, 0, 0);
 
-  const blobOf = (o, x, y, z, r, amp, colors) => {
-    o.pos.set(x, y, z);
-    o.r = r;
-    o.amp = amp;
-    o.colA.set(colors[0]);
-    o.colB.set(colors[1]);
-  };
-
   const FORMATIONS = {
     hero: {
       anchor: "hero",
-      blob(o, c) {
+      center(o, c) {
         const A = c.anchor;
-        const r = A ? Math.min(A.w, A.h) * (view.portrait ? 0.3 : 0.32) : view.S * 0.3;
         o.pos.set(A ? A.x : view.halfW * 0.45, A ? A.y : 0, 0);
-        o.r = r;
-        o.amp = 0.17;
-        o.colA.copy(heroColA);
-        o.colB.copy(heroColB);
+        o.r = A ? Math.min(A.w, A.h) * 0.42 : view.S * 0.4;
+        o.heart = 0;
       },
       nail(i, o, c, n) {
         const s = n.seed;
-        const r = c.blob.r;
-        const ang = s.a * TAU + c.time * 0.16 * s.dir + c.p * 2.2;
-        const elev = (s.b - 0.5) * 1.7;
-        const R = r * (view.portrait ? 1.35 + 0.35 * s.c : 1.5 + 0.55 * s.c);
+        const r = c.center.r;
+        // Golden-angle spiral keeps the cluster evenly filled as it turns.
+        const ang = i * 2.39996 + c.time * 0.16 + c.p * 1.1;
+        const elev = Math.asin(1 - (2 * (i + 0.5)) / N) * 0.85;
+        const R = r * (0.45 + 0.55 * s.c);
         o.pos.set(
-          c.blob.pos.x + Math.cos(ang) * Math.cos(elev) * R * 1.05,
-          c.blob.pos.y + Math.sin(elev) * R * 0.95 + Math.sin(c.time * 0.8 + s.d * 6) * r * 0.05,
+          c.center.pos.x + Math.cos(ang) * Math.cos(elev) * R,
+          c.center.pos.y + Math.sin(elev) * R + Math.sin(c.time * 0.8 + s.d * 6) * r * 0.04,
           Math.sin(ang) * Math.cos(elev) * R
         );
         // Keep the lacquered face mostly toward the camera so they read as nails.
@@ -694,17 +545,19 @@ export async function initScene({ container, state, pinProgress }) {
 
     halo: {
       anchor: "halo",
-      blob(o, c) {
+      center(o, c) {
         const A = c.anchor;
-        blobOf(o, A ? A.x : 0, A ? A.y : 0, -1.4, view.S * (view.portrait ? 0.45 : 0.36), 0.2, BLOB_COLORS.halo);
+        o.pos.set(A ? A.x : 0, A ? A.y : 0, -1.4);
+        o.r = 0;
+        o.heart = 0;
       },
       nail(i, o, c) {
         const tilt = 0.42;
         const Rr = view.portrait ? view.halfW * 0.92 : Math.min(view.halfW * 0.62, view.S * 1.55);
-        const th = (i / N) * TAU + c.time * 0.16 + c.p * 2.6;
+        const th = (i / N) * TAU + c.time * 0.16 + c.p * 1.3;
         const lx = Math.cos(th) * Rr;
         const lz = Math.sin(th) * Rr;
-        o.pos.set(c.blob.pos.x + lx, c.blob.pos.y - lz * Math.sin(tilt), c.blob.pos.z + lz * Math.cos(tilt));
+        o.pos.set(c.center.pos.x + lx, c.center.pos.y - lz * Math.sin(tilt), c.center.pos.z + lz * Math.cos(tilt));
         euler.set(0, Math.PI / 2 - th, 0.35);
         o.q.setFromEuler(euler);
         quatTmp.setFromAxisAngle(unitX, tilt);
@@ -721,13 +574,15 @@ export async function initScene({ container, state, pinProgress }) {
         const blade = Math.min(A.h * 0.6, A.w * (view.portrait ? 0.5 : 0.47));
         return { A, blade, pivotX: A.x, pivotY: A.y - blade * 0.5 };
       },
-      blob(o, c) {
+      center(o, c) {
         const f = this.layout(c);
-        blobOf(o, f.pivotX, f.pivotY, 0.25 + N * 0.06 + 0.2, f.blade * 0.085, 0.05, BLOB_COLORS.fan);
+        o.pos.set(f.pivotX, f.pivotY, 0.25 + N * 0.06 + 0.2);
+        o.r = 0;
+        o.heart = f.blade * 0.075;
       },
       nail(i, o, c) {
         const f = this.layout(c);
-        const open = smoothstep(0.0, 0.16, c.pin);
+        const open = smoothstep(0.0, 0.2, c.pin);
         const spread = view.portrait ? 2.4 : 2.6;
         const a = (i / (N - 1) - 0.5) * spread * open + Math.sin(c.time * 0.8 + i * 0.5) * 0.012;
         const d = f.blade * 0.62;
@@ -742,9 +597,6 @@ export async function initScene({ container, state, pinProgress }) {
 
     wave: {
       anchor: "wave",
-      blob(o) {
-        blobOf(o, view.halfW * 0.78, view.halfH * 0.45, -3, view.S * 0.14, 0.22, BLOB_COLORS.wave);
-      },
       nail(i, o, c) {
         const A = c.anchor;
         const u = i / (N - 1);
@@ -761,7 +613,7 @@ export async function initScene({ container, state, pinProgress }) {
           const span = view.halfW * 0.86;
           const base = A ? A.y - A.h * 0.5 - view.L * 1.15 : -view.halfH * 0.35;
           o.pos.set(
-            lerp(-span, span, u) + (c.p - 0.5) * view.L * 2,
+            lerp(-span, span, u) + (c.p - 0.5) * view.L,
             base + Math.sin(c.time * 1.6 + i * 0.75) * view.L * 0.35,
             -0.5
           );
@@ -775,17 +627,13 @@ export async function initScene({ container, state, pinProgress }) {
 
     helix: {
       anchor: "helix",
-      blob(o, c) {
-        const A = c.anchor;
-        blobOf(o, 0, A ? A.y * 0.6 : 0, -3, view.S * (view.portrait ? 0.42 : 0.34), 0.22, BLOB_COLORS.helix);
-      },
       nail(i, o, c) {
         const z0 = -1.8;
         const k = (CAM_Z - z0) / CAM_Z;
         const Rh = (view.portrait ? view.halfW * 0.82 : Math.min(view.halfW * 0.6, view.halfH * 1.25)) * k;
         const span = view.halfH * k * 2.5;
-        const ph = fract(i / N + c.p * 0.5 + c.time * 0.012);
-        const ang = (i / N) * TAU * 2 + c.time * 0.25 + c.p * 4.5;
+        const ph = fract(i / N + c.p * 0.3 + c.time * 0.012);
+        const ang = (i / N) * TAU * 2 + c.time * 0.25 + c.p * 2.2;
         o.pos.set(Math.cos(ang) * Rh, (ph - 0.5) * span, z0 + Math.sin(ang) * Rh * 0.6);
         euler.set(0.25, Math.PI / 2 - ang, 0.45);
         o.q.setFromEuler(euler);
@@ -795,9 +643,6 @@ export async function initScene({ container, state, pinProgress }) {
     },
 
     drift: {
-      blob(o) {
-        blobOf(o, -view.halfW * 0.72, view.halfH * 0.55, -3.5, view.S * 0.2, 0.2, BLOB_COLORS.drift);
-      },
       nail(i, o, c, n) {
         const s = n.seed;
         const side = i % 2 === 0 ? -1 : 1;
@@ -807,7 +652,7 @@ export async function initScene({ container, state, pinProgress }) {
         const row = Math.floor(i / 2) / (N / 2 - 1);
         o.pos.set(
           side * view.halfW * k * edge,
-          ((row - 0.5) * 1.7 - (c.p - 0.5) * 0.7) * view.halfH * k + Math.sin(c.time * 0.6 + i) * 0.12,
+          ((row - 0.5) * 1.7 - (c.p - 0.5) * 0.4) * view.halfH * k + Math.sin(c.time * 0.6 + i) * 0.12,
           z
         );
         euler.set(c.time * 0.2 + s.a * 6, c.time * 0.25 * s.dir + s.b * 6, s.c * 6);
@@ -819,15 +664,11 @@ export async function initScene({ container, state, pinProgress }) {
 
     petals: {
       anchor: "petals",
-      blob(o, c) {
-        const A = c.anchor;
-        blobOf(o, 0, A ? A.y : 0, -3, view.S * (view.portrait ? 0.42 : 0.32), 0.2, BLOB_COLORS.petals);
-      },
       nail(i, o, c, n) {
         const s = n.seed;
         const z = -0.8 - s.c * 2.2;
         const k = (CAM_Z - z) / CAM_Z;
-        const fall = fract(s.b + c.time * 0.035 + c.p * 0.9);
+        const fall = fract(s.b + c.time * 0.035 + c.p * 0.5);
         o.pos.set(
           (s.a * 2 - 1) * view.halfW * k * 0.95 + Math.sin(c.time * 0.9 + i) * 0.25,
           (0.5 - fall) * 2.5 * view.halfH * k,
@@ -846,14 +687,15 @@ export async function initScene({ container, state, pinProgress }) {
 
     bloom: {
       anchor: "bloom",
-      blob(o, c) {
+      center(o, c) {
         const A = c.anchor;
-        const r = A ? Math.min(A.w, A.h) * 0.2 : view.S * 0.2;
-        blobOf(o, A ? A.x : view.halfW * 0.5, A ? A.y : 0, 0, r, 0.15, BLOB_COLORS.bloom);
+        o.pos.set(A ? A.x : view.halfW * 0.5, A ? A.y : 0, 0);
+        o.r = A ? Math.min(A.w, A.h) * 0.07 : view.S * 0.07;
+        o.heart = o.r * 1.15;
       },
       nail(i, o, c) {
         const A = c.anchor;
-        const r = c.blob.r;
+        const r = c.center.r;
         const scale = A ? Math.min(1.5, Math.max(0.9, (Math.min(A.w, A.h) * 0.3) / view.L)) : 1.2;
         const len = view.L * scale;
         const open = smoothstep(0.05, 0.42, c.p);
@@ -867,9 +709,9 @@ export async function initScene({ container, state, pinProgress }) {
         mat4.makeBasis(axisX, axisY, axisZ);
         o.q.setFromRotationMatrix(mat4);
         o.pos.set(
-          c.blob.pos.x + ca * r * 0.8 + axisY.x * len * 0.5,
-          c.blob.pos.y + sa * r * 0.8 + axisY.y * len * 0.5,
-          c.blob.pos.z + axisY.z * len * 0.5
+          c.center.pos.x + ca * r + axisY.x * len * 0.5,
+          c.center.pos.y + sa * r + axisY.y * len * 0.5,
+          c.center.pos.z + axisY.z * len * 0.5
         );
         o.s = scale;
         o.flat = 0.8;
@@ -877,9 +719,6 @@ export async function initScene({ container, state, pinProgress }) {
     },
 
     rest: {
-      blob(o) {
-        blobOf(o, -view.halfW * 0.62, view.halfH * 0.42, -4, view.S * 0.17, 0.2, BLOB_COLORS.rest);
-      },
       nail(i, o, c, n) {
         const s = n.seed;
         const z = -3 - s.c * 3;
@@ -898,15 +737,10 @@ export async function initScene({ container, state, pinProgress }) {
   };
 
   /* ---------- live state ---------- */
-  const heroColA = new THREE.Color(HERO_THEMES[0][0]);
-  const heroColB = new THREE.Color(HERO_THEMES[0][1]);
-  const themeA = new THREE.Color();
-  const themeB = new THREE.Color();
-
-  const makeBlobState = () => ({ pos: new THREE.Vector3(), r: 1, amp: 0.16, colA: new THREE.Color(), colB: new THREE.Color() });
+  const makeCenterState = () => ({ pos: new THREE.Vector3(), r: 0, heart: 0 });
   const makeNailState = () => ({ pos: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1, flat: 1, sx: 1 });
-  const ctxA = { time: 0, p: 0, pin: 0, anchor: null, ptr: null, blob: makeBlobState() };
-  const ctxB = { time: 0, p: 0, pin: 0, anchor: null, ptr: null, blob: makeBlobState() };
+  const ctxA = { time: 0, p: 0, pin: 0, anchor: null, ptr: null, center: makeCenterState() };
+  const ctxB = { time: 0, p: 0, pin: 0, anchor: null, ptr: null, center: makeCenterState() };
   const nailA = makeNailState();
   const nailB = makeNailState();
   const spinQ = new THREE.Quaternion();
@@ -944,19 +778,24 @@ export async function initScene({ container, state, pinProgress }) {
   const prepareContext = (ctx, index) => {
     const section = sections[index];
     const formation = FORMATIONS[section.name] || FORMATIONS.rest;
-    ctx.time = time;
+    ctx.time = time * PACE;
     ctx.p = localOf(index, centerS);
     ctx.pin = pinS;
     ctx.ptr = ptr;
     ctx.anchor = formation.anchor ? anchorRect(formation.anchor) : null;
-    formation.blob(ctx.blob, ctx);
+    if (formation.center) {
+      formation.center(ctx.center, ctx);
+    } else {
+      ctx.center.r = 0;
+      ctx.center.heart = 0;
+    }
     return formation;
   };
 
   const update = (dt) => {
     time += dt;
     if (introStart < 0) introStart = time;
-    const intro = clamp((time - introStart) / 2.8);
+    const intro = clamp((time - introStart) / 4.2);
 
     if (--measureCountdown <= 0) {
       measureSections();
@@ -966,53 +805,40 @@ export async function initScene({ container, state, pinProgress }) {
     // Scroll, velocity, pointer
     const scrollY = window.scrollY;
     const center = scrollY + window.innerHeight * 0.5;
-    centerS = damp(centerS, center, 6, dt);
-    pinS = damp(pinS, pinProgress(state.pinEl), 7, dt);
+    // Low damping = the stage glides after the page instead of snapping to it.
+    centerS = damp(centerS, center, 2.2, dt);
+    pinS = damp(pinS, pinProgress(state.pinEl), 2.5, dt);
     const vel = (scrollY - lastScroll) / Math.max(dt, 1e-3);
     lastScroll = scrollY;
-    velS = damp(velS, vel, 5, dt);
+    velS = damp(velS, vel, 3, dt);
     ptr.x = damp(ptr.x, ptr.tx, 3, dt);
     ptr.y = damp(ptr.y, ptr.ty, 3, dt);
     const velNorm = clamp(velS / 2400, -1, 1);
-
-    // Hero chip theme
-    const theme = HERO_THEMES[state.heroTheme] || HERO_THEMES[0];
-    themeA.set(theme[0]);
-    themeB.set(theme[1]);
-    heroColA.lerp(themeA, 1 - Math.exp(-3 * dt));
-    heroColB.lerp(themeB, 1 - Math.exp(-3 * dt));
 
     // Which two formations are we between?
     const k = sectionAt(centerS);
     const t = k + localOf(k, centerS);
     const u = t - 0.5;
     const base = Math.floor(u);
-    const w = smoothstep(0.18, 0.82, u - base);
+    const w = smoothstep(0.06, 0.94, u - base);
     const ia = clamp(base, 0, sections.length - 1);
     const ib = clamp(base + 1, 0, sections.length - 1);
     const fa = prepareContext(ctxA, ia);
     const fb = prepareContext(ctxB, ib);
 
-    // Blob
-    const bw = easeInOutCubic(w);
-    const bSwoop = Math.sin(Math.PI * bw);
-    blob.position.lerpVectors(ctxA.blob.pos, ctxB.blob.pos, bw);
-    blob.position.z += bSwoop * view.S * 0.25;
-    const breathe = 1 + Math.sin(time * 1.3) * 0.015;
-    const blobIntro = easeOutBack(clamp(intro * 1.7));
-    blob.scale.setScalar(Math.max(1e-4, lerp(ctxA.blob.r, ctxB.blob.r, bw) * breathe * blobIntro));
-    blob.rotation.y += dt * (0.15 + Math.abs(velNorm) * 0.8);
-    blob.rotation.x = damp(blob.rotation.x, ptr.y * 0.35, 3, dt);
-    blobUniforms.uTime.value = time;
-    blobUniforms.uAmp.value = lerp(ctxA.blob.amp, ctxB.blob.amp, bw) + Math.abs(velNorm) * 0.16 + bSwoop * 0.06;
-    blobUniforms.uColA.value.lerpColors(ctxA.blob.colA, ctxB.blob.colA, bw);
-    blobUniforms.uColB.value.lerpColors(ctxA.blob.colB, ctxB.blob.colB, bw);
+    // Pearl heart (fan rivet / flower centre)
+    const hw = easeInOutCubic(w);
+    heart.position.lerpVectors(ctxA.center.pos, ctxB.center.pos, hw);
+    const heartSize = lerp(ctxA.center.heart, ctxB.center.heart, hw) * easeOutCubic(clamp(intro * 1.5));
+    heart.scale.setScalar(Math.max(1e-4, heartSize));
+    heart.visible = heartSize > 1e-3;
+    heart.rotation.y += dt * 0.2;
 
     // Swatch painting progress while the fan is pinned
     const paintQ = clamp((pinS - 0.2) / 0.6);
 
     // Nails
-    const stagger = 0.35;
+    const stagger = 0.5;
     for (let i = 0; i < N; i++) {
       const nail = nails[i];
       nailA.sx = 1;
@@ -1023,22 +849,22 @@ export async function initScene({ container, state, pinProgress }) {
       const swoop = Math.sin(Math.PI * wi);
 
       outPos.lerpVectors(nailA.pos, nailB.pos, wi);
-      outPos.z += swoop * view.S * 0.55;
-      outPos.y += swoop * view.S * 0.15 * (nail.seed.a - 0.5);
+      outPos.z += swoop * view.S * 0.35;
+      outPos.y += swoop * view.S * 0.1 * (nail.seed.a - 0.5);
       outQ.slerpQuaternions(nailA.q, nailB.q, wi);
       if (swoop > 1e-3) {
-        spinQ.setFromAxisAngle(nail.axis, swoop * 2.4);
+        spinQ.setFromAxisAngle(nail.axis, swoop * 1.0);
         outQ.multiply(spinQ);
       }
       if (Math.abs(velNorm) > 1e-3) {
-        spinQ.setFromAxisAngle(nail.axis, velNorm * 0.7);
+        spinQ.setFromAxisAngle(nail.axis, velNorm * 0.25);
         outQ.multiply(spinQ);
       }
       let scale = lerp(nailA.s, nailB.s, wi);
       const flat = lerp(nailA.flat, nailB.flat, wi);
       const narrow = lerp(nailA.sx, nailB.sx, wi);
 
-      // Intro: nails fly in from around the gel and paint themselves.
+      // Intro: nails drift in from around the cluster and paint themselves.
       const li = clamp((intro - 0.12 - i * 0.035) / 0.42);
       if (li < 1) {
         const e = easeOutCubic(li);
@@ -1064,10 +890,11 @@ export async function initScene({ container, state, pinProgress }) {
         const it = field[j];
         const kz = (CAM_Z - it.z) / CAM_Z;
         const hh = view.halfH * kz * 1.15;
-        let y = it.ny * hh + worldScroll * 0.5 * it.speed * 0.6;
+        let y = it.ny * hh + worldScroll * 0.35 * it.speed * 0.6;
         y = ((((y + hh) % (2 * hh)) + 2 * hh) % (2 * hh)) - hh;
-        dummy.position.set(it.nx * view.halfW * kz * 1.02 + Math.sin(time * 0.3 + it.phase) * 0.1, y, it.z);
-        dummy.rotation.set(time * it.rx * spin, time * it.ry * spin, 0);
+        const t = time * PACE;
+        dummy.position.set(it.nx * view.halfW * kz * 1.02 + Math.sin(t * 0.3 + it.phase) * 0.1, y, it.z);
+        dummy.rotation.set(t * it.rx * spin, t * it.ry * spin, 0);
         dummy.scale.setScalar(view.S * it.size * clamp(intro * 1.4));
         dummy.updateMatrix();
         mesh.setMatrixAt(j, dummy.matrix);
@@ -1077,13 +904,13 @@ export async function initScene({ container, state, pinProgress }) {
     fieldUpdate(pearls, pearlField, 0.3);
     fieldUpdate(gems, gemField, 1);
 
-    glitterUniforms.uTime.value = time;
+    glitterUniforms.uTime.value = time * 0.7;
     glitterUniforms.uScroll.value = worldScroll;
     glitterUniforms.uSpan.value.set(view.halfW, view.halfH);
 
     // Camera parallax
-    camera.position.x = damp(camera.position.x, ptr.x * 0.45, 2.5, dt);
-    camera.position.y = damp(camera.position.y, -ptr.y * 0.28 + velNorm * -0.15, 2.5, dt);
+    camera.position.x = damp(camera.position.x, ptr.x * 0.4, 1.5, dt);
+    camera.position.y = damp(camera.position.y, -ptr.y * 0.24 + velNorm * -0.08, 1.5, dt);
     camera.lookAt(0, 0, 0);
   };
 
