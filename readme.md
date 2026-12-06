@@ -13,7 +13,7 @@ Built with plain HTML, CSS, and minimal JavaScript.
 - `script.js` - Navigation toggle, hero chip interactions, gallery modal, mobile gallery toggle
 - `landing.css` - Home page only: scroll choreography (reveals, pinned "Perfect for" fan, booking stepper, kinetic text band, card tilt)
 - `landing-motion.js` - Home page only: drives the scroll animations and lazy-loads the 3D stage
-- `landing-scene.js` - Home page only: Three.js stage (gel blob, 3D press-on nails, pearls, glitter) whose formations follow the scroll. Three.js is loaded from jsDelivr (`three@0.187.0`)
+- `landing-scene.js` - Home page only: Three.js stage (3D press-on nails, pearls, glitter) whose formations follow the scroll. Three.js is loaded from jsDelivr (`three@0.187.0`)
 - `Assets/Samples/` - Gallery images (1.jpg–12.jpg)
 
 ## Key Links
