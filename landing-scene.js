@@ -112,7 +112,8 @@ const NAILS = [
   { shape: "oval", finish: "chrome", wear: ["halfmoon", NAVY, GOLD, WHITE], paint: ["glitter", INK, COBALT, WHITE] },
 ];
 
-const GLITTER_COLORS = ["#d97a96", "#c9a27a", "#e8a2b6", "#b85a72", "#d6b07c", "#f0b2c4", "#a95f8d"];
+const GLITTER_COLORS = [GOLD, COBALT, TEAL, "#8a93a3", NAVY, "#dcb64a", EMERALD];
+const GEM_COLORS = ["#3566e0", GOLD, TEAL];
 
 /* ---------------------------------------------------------------
  * Geometry: a curved, lens-profiled press-on nail
@@ -631,15 +632,18 @@ export async function initScene({ container, state, pinProgress }) {
   const gems = new THREE.InstancedMesh(
     gemGeometry,
     new THREE.MeshPhysicalMaterial({
-      color: "#ffd6e2",
+      color: 0xffffff,
       roughness: 0.06,
       metalness: 0.85,
-      iridescence: 1,
+      iridescence: 0.25,
       iridescenceIOR: 1.8,
       flatShading: true,
     }),
     gemField.length
   );
+  // Sapphire, gold and teal crystals to match the nail palette.
+  const gemColor = new THREE.Color();
+  gemField.forEach((_, j) => gems.setColorAt(j, gemColor.set(GEM_COLORS[j % GEM_COLORS.length])));
   gems.frustumCulled = false;
   scene.add(gems);
 
