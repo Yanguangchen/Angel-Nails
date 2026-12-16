@@ -49,7 +49,7 @@ body.landing {
   z-index: -1;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 1.4s ease;
+  transition: none;
 }
 
 .scene3d canvas {
@@ -64,7 +64,7 @@ body.landing {
 
 .webgl-on .hero-visual.bubbles .hero-accent {
   opacity: 0;
-  transition: opacity 0.9s ease;
+  transition: none;
 }
 
 /* Thin scroll progress bar (scaled by JS) */

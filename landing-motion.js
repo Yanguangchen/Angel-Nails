@@ -48,9 +48,17 @@ $$(".hero-chip").forEach((chip) => {
   });
 });
 
-if (motionOn) {
-  initChoreography();
+// Only wait for images in the opening viewport, never maps or lazy galleries.
+function revealHome(sceneReady) {
+  const images = Array.from(document.images).filter((image) => {
+    const rect = image.getBoundingClientRect();
+    return rect.width && rect.bottom > 0 && rect.top < innerHeight;
+  });
+  Promise.allSettled([sceneReady, document.fonts?.ready, ...images.map((image) => image.decode())])
+    .then(() => requestAnimationFrame(() => document.documentElement.classList.remove("preparing")));
 }
+
+revealHome(motionOn ? initChoreography() : null);
 
 function initChoreography() {
   // Let the masked hero lines release their overflow once the intro is over
@@ -219,28 +227,16 @@ function initChoreography() {
     });
   }
 
-  /* ---------- Boot the 3D stage when the browser is idle ---------- */
-  const saveData = navigator.connection && navigator.connection.saveData;
   const stage = $(".scene3d");
-  if (stage && !saveData) {
-    const boot = () => {
-      import("./landing-scene.js")
-        .then(({ initScene }) => initScene({ container: stage, state: motionState, pinProgress }))
-        .then((scene) => {
-          if (!scene) return;
-          root.classList.add("webgl-on");
-          scene.onContextLost(() => root.classList.remove("webgl-on"));
-        })
-        .catch((error) => {
-          console.warn("[Angel Nails] 3D stage unavailable, keeping the CSS fallback.", error);
-        });
-    };
-    if ("requestIdleCallback" in window) {
-      window.requestIdleCallback(boot, { timeout: 1200 });
-    } else {
-      setTimeout(boot, 250);
-    }
-  }
+  if (!stage || navigator.connection?.saveData) return;
+  return import("./landing-scene.js")
+    .then(({ initScene }) => initScene({ container: stage, state: motionState, pinProgress }))
+    .then((scene) => {
+      if (!scene) return;
+      root.classList.add("webgl-on");
+      scene.onContextLost(() => root.classList.remove("webgl-on"));
+    })
+    .catch((error) => console.warn("[Angel Nails] Using CSS fallback.", error));
 }
 
 /* ---------------------------------------------------------------
