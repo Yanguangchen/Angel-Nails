@@ -34,9 +34,10 @@ Replace or adjust the following directly in the HTML:
 ## Home page motion & 3D
 - The home loader estimates progress between font, visible image and scene milestones. It reaches 100% when the opening view or its fallback is ready. A 4.5-second timeout releases the page if an asset stalls.
 - The hero shows five almond press-ons. Scrolling brings in the other five and paints the swatch fan. Edit the `wear` and `paint` finishes in `NAILS` in `landing-scene.js` to change the set.
-- Each home section has `data-scene="..."` (hero, halo, fan, wave, helix, drift, petals, bloom, rest); the 3D stage blends between these formations as you scroll.
+- On desktop the 3D stage blends between the formations named by `data-scene` as you scroll.
+- On narrow or short screens the canvas moves between the hero, swatch fan and About illustrations. The fan opens as it enters the viewport and the full “Perfect for” list scrolls normally.
 - Elements with `data-anchor="..."` tell a formation where to sit, so the 3D follows the responsive layout.
-- Visitors with "reduce motion" turned on, no WebGL, or Data Saver get the static page (CSS fallbacks for the hero bubbles and the swatch fan).
+- Reduced motion disables the choreography. If WebGL is unavailable or Data Saver is on, the page skips the 3D scene.
 
 ## Local Preview
 Serve the folder (the home page uses ES modules), e.g. `python3 -m http.server`, then open `http://localhost:8000/`.
