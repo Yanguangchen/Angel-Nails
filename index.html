@@ -11,6 +11,25 @@
       name="keywords"
       content="Angel Nails, nail salon Singapore, Roxy Square, manicure, pedicure, gelish, nail art, waxing, facial, IPL, eyelash extension"
     />
+    <style>
+      html.preparing body { visibility: hidden; }
+      html.preparing::after {
+        content: "Angel Nails";
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: grid;
+        place-items: center;
+        background: #fff6f8;
+        color: #713041;
+        font: italic 2rem Georgia, serif;
+      }
+    </style>
+    <script>
+      // Keep navigation usable even if the application module never arrives.
+      document.documentElement.classList.add("preparing");
+      setTimeout(() => document.documentElement.classList.remove("preparing"), 4500);
+    </script>
     <link rel="canonical" href="https://angelnail.site/" />
     <meta property="og:site_name" content="Angel Nails" />
     <meta property="og:title" content="Angel Nails | Roxy Square, Singapore" />
@@ -30,7 +49,6 @@
       href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="landing.css" />
     <script>
@@ -583,7 +601,6 @@
       </div>
     </div>
 
-    <script id="anywhere_book_now_script" src="https://assets.setmore.com/integration/book-now/live/v1/anywhere-book-now.js"></script>
     <button
       id="Anywhere_button_iframe"
       class="anywhere-book-now-button"
@@ -608,6 +625,7 @@
       Book now
     </button>
 
+    <script async id="anywhere_book_now_script" src="https://assets.setmore.com/integration/book-now/live/v1/anywhere-book-now.js"></script>
     <script src="script.js"></script>
     <script type="module" src="landing-motion.js"></script>
   </body>

@@ -8,7 +8,7 @@
  * lock onto a DOM element ([data-anchor]) so the 3D always lines up with
  * the responsive layout.
  *
- *   hero   – a slowly turning cluster of nails beside the headline
+ *   hero   – two arched rows of nails beside the headline
  *   halo   – a tilted ring behind the glass "why" cards
  *   fan    – pinned: a swatch fan that opens and gets painted, blade by blade
  *   wave   – a ribbon under the booking steps
@@ -19,7 +19,7 @@
  *   rest   – everything settles into the background
  * ===================================================================== */
 
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.187.0/+esm";
+import * as THREE from "./vendor/three.min.js";
 
 const TAU = Math.PI * 2;
 const CAM_Z = 11;
@@ -35,12 +35,6 @@ const smoothstep = (a, b, v) => {
   return t * t * (3 - 2 * t);
 };
 const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
-const easeOutBack = (t) => {
-  const c1 = 1.5;
-  const c3 = c1 + 1;
-  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-};
 const damp = (current, target, lambda, dt) => lerp(current, target, 1 - Math.exp(-lambda * dt));
 
 function seededRandom(seed) {
@@ -58,8 +52,11 @@ function seededRandom(seed) {
  * Palette & nail line-up
  * ------------------------------------------------------------- */
 
-// High-contrast lacquers (no pinks or reds, so the nail art reads clearly
-// against the blush page).
+// A coordinated gel set for the hero. Keep the vivid swatch designs on scroll.
+const NUDE = "#db998b";
+const WINE = "#710d29";
+const ROSE = "#ca7379";
+const CHAMPAGNE = "#efc28f";
 const INK = "#111317";
 const WHITE = "#f8f7f3";
 const COBALT = "#1d4fd8";
@@ -67,7 +64,6 @@ const NAVY = "#14213d";
 const SKY = "#8fd0f6";
 const TEAL = "#0a9aa5";
 const EMERALD = "#0c7a56";
-const LIME = "#c2e23a";
 const YELLOW = "#f7c815";
 const GOLD = "#c9a032";
 const SILVER = "#c8ccd3";
@@ -94,22 +90,23 @@ const PATTERN = {
   grid: 17,
   terrazzo: 18,
   swirl: 19,
+  velvet: 20,
 };
 
 // `wear` is the design each nail shows in the hero; `paint` is the design
 // brushed on, blade by blade, while the swatch fan is pinned.
 // Each design is [pattern, colour 1, colour 2, colour 3].
 const NAILS = [
-  { shape: "round", wear: ["check", INK, WHITE], paint: ["stripes", NAVY, WHITE] },
-  { shape: "oval", finish: "matte", wear: ["daisy", COBALT, WHITE, YELLOW], paint: ["stars", INK, YELLOW, WHITE] },
-  { shape: "round", wear: ["marble", WHITE, INK, GOLD], paint: ["waves", WHITE, COBALT] },
-  { shape: "oval", wear: ["leopard", WHITE, INK, GOLD], paint: ["terrazzo", WHITE, INK, EMERALD] },
-  { shape: "round", finish: "chrome", wear: ["stars", SILVER, INK, WHITE], paint: ["grid", SILVER, INK, YELLOW] },
-  { shape: "oval", wear: ["polka", NAVY, WHITE], paint: ["colorblock", YELLOW, COBALT, WHITE] },
-  { shape: "round", finish: "matte", wear: ["zebra", WHITE, INK], paint: ["chevron", EMERALD, WHITE] },
-  { shape: "oval", wear: ["french", EMERALD, WHITE, GOLD], paint: ["plaid", NAVY, TEAL, YELLOW] },
-  { shape: "round", wear: ["aura", TEAL, LIME, WHITE], paint: ["swirl", SKY, NAVY, WHITE] },
-  { shape: "oval", finish: "chrome", wear: ["halfmoon", NAVY, GOLD, WHITE], paint: ["glitter", INK, COBALT, WHITE] },
+  { shape: "round", wear: ["velvet", WINE, ROSE, CHAMPAGNE], paint: ["stripes", NAVY, WHITE] },
+  { shape: "oval", wear: ["french", NUDE, WHITE, CHAMPAGNE], paint: ["stars", INK, YELLOW, WHITE] },
+  { shape: "round", wear: ["marble", "#f1ccc1", "#ad6160", CHAMPAGNE], paint: ["waves", WHITE, COBALT] },
+  { shape: "oval", wear: ["solid", WINE], paint: ["terrazzo", WHITE, INK, EMERALD] },
+  { shape: "round", wear: ["velvet", ROSE, NUDE, WHITE], paint: ["grid", SILVER, INK, YELLOW] },
+  { shape: "oval", wear: ["solid", WINE], paint: ["colorblock", YELLOW, COBALT, WHITE] },
+  { shape: "round", wear: ["marble", "#f1ccc1", "#ad6160", CHAMPAGNE], paint: ["chevron", EMERALD, WHITE] },
+  { shape: "oval", wear: ["velvet", WINE, ROSE, CHAMPAGNE], paint: ["plaid", NAVY, TEAL, YELLOW] },
+  { shape: "round", wear: ["french", NUDE, WHITE, CHAMPAGNE], paint: ["swirl", SKY, NAVY, WHITE] },
+  { shape: "oval", wear: ["solid", WINE], paint: ["glitter", INK, COBALT, WHITE] },
 ];
 
 const GLITTER_COLORS = [GOLD, COBALT, TEAL, "#8a93a3", NAVY, "#dcb64a", EMERALD];
@@ -129,16 +126,17 @@ const SHAPES = {
   oval: (v) => cuticle(v) * roundTip(v, 0.5),
 };
 
-function buildNailGeometry(profile, { width = 0.58, thickness = 0.08, curve = 1.25, rows = 46, cols = 28 } = {}) {
+function buildNailGeometry(profile, { width = 0.52, thickness = 0.046, curve = 1.43, rows = 64, cols = 48 } = {}) {
   const positions = new Float32Array((rows + 1) * cols * 3);
   const indices = [];
   let o = 0;
   for (let j = 0; j <= rows; j++) {
-    const v = 0.002 + (j / rows) * 0.996;
-    const w = profile(v);
+    // Concentrate rings at the rounded cuticle and free edge.
+    const v = 0.5 - 0.5 * Math.cos(Math.PI * j / rows);
+    const w = profile(v) * (1 - 0.17 * smoothstep(0.28, 1, v));
     const hw = w * width * 0.5;
-    const taper = Math.pow(Math.max(w, 1e-4), 0.45);
-    const arch = -0.07 * Math.pow((v - 0.42) * 1.6, 2);
+    const taper = Math.sqrt(w) * (0.64 + 0.36 * Math.sin(Math.PI * v));
+    const arch = -0.24 * (v - 0.41) ** 2;
     for (let k = 0; k < cols; k++) {
       const th = (k / cols) * TAU;
       const c = Math.cos(th);
@@ -163,6 +161,12 @@ function buildNailGeometry(profile, { width = 0.58, thickness = 0.08, curve = 1.
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
+  // The collapsed end rings share one normal at each pole.
+  const normals = geometry.attributes.normal;
+  for (let k = 0; k < cols; k++) {
+    normals.setXYZ(k, 0, -1, 0);
+    normals.setXYZ(rows * cols + k, 0, 1, 0);
+  }
   geometry.computeBoundingSphere();
   return geometry;
 }
@@ -213,14 +217,14 @@ const NAIL_ART = /* glsl */ `
     return 1.0 - nailAA(size * (0.5 + 0.5 * abs(cos(a * 3.0))), r);
   }
 
-  vec3 nailArt(int id, vec3 c1, vec3 c2, vec3 c3, vec2 p) {
+  vec3 nailArt(int id, vec3 c1, vec3 c2, vec3 c3, vec2 p, vec3 surfaceNormal) {
     vec3 col = c1;
-    float u = p.x / 0.29;
+    float u = p.x / 0.23;
     if (id == 1) {
       // French tip with a fine accent line under the smile
-      float line = 0.66 + 0.14 * (1.0 - u * u);
+      float line = 0.60 + 0.23 * (1.0 - u * u);
       float tip = nailAA(line, p.y);
-      float accent = nailAA(line - 0.04, p.y) * (1.0 - tip);
+      float accent = nailAA(line - 0.012, p.y) * (1.0 - tip);
       col = mix(mix(c1, c3, accent), c2, tip);
     } else if (id == 2) {
       // Polka dots
@@ -342,6 +346,15 @@ const NAIL_ART = /* glsl */ `
       float s = length(d) * 9.0 - atan(d.y, d.x) / 6.2832;
       col = mix(c1, c2, 1.0 - nailAA(0.12, abs(fract(s) - 0.5)));
       col = mix(col, c3, 1.0 - nailAA(0.035, abs(fract(s + 0.5) - 0.5)));
+    } else if (id == 20) {
+      // Magnetic pigment catches a narrow band of light as the nail turns.
+      vec3 eye = normalize(vViewPosition);
+      float tilt = dot(normalize(surfaceNormal), eye);
+      float d = p.y - 0.38 + 0.72 * p.x - (1.0 - tilt) * 1.4;
+      float grain = nailHash(floor(p * 175.0));
+      float band = exp(-32.0 * d * d);
+      col = mix(c1, c2, band * (0.34 + 0.50 * grain));
+      col += c3 * band * pow(grain, 12.0) * 0.45;
     }
     return col;
   }
@@ -380,19 +393,20 @@ function makeNailMaterial(def, uniforms) {
         uniform vec3 uB2;
         uniform vec3 uB3;
         uniform float uPaint;
-        uniform float uIntro;
         ${NAIL_ART}`
       )
       .replace(
         "#include <color_fragment>",
         /* glsl */ `#include <color_fragment>
         float nailV = vNailP.y;
-        vec3 artA = nailArt(int(uPatA + 0.5), uA1, uA2, uA3, vNailP);
-        vec3 artB = nailArt(int(uPatB + 0.5), uB1, uB2, uB3, vNailP);
+        vec3 artA = nailArt(int(uPatA + 0.5), uA1, uA2, uA3, vNailP, vNormal);
+        vec3 artB = nailArt(int(uPatB + 0.5), uB1, uB2, uB3, vNailP, vNormal);
         float paintMask = 1.0 - smoothstep(uPaint - 0.05, uPaint + 0.05, nailV);
-        float introMask = 1.0 - smoothstep(uIntro - 0.05, uIntro + 0.05, nailV);
-        vec3 baseCoat = vec3(0.86, 0.85, 0.82);
-        diffuseColor.rgb = mix(baseCoat, mix(artA, artB, paintMask), introMask);
+        // Deeper pigment through the apex, milky at the thin cuticle.
+        float edge = smoothstep(0.0, 0.16, nailV);
+        vec3 lacquer = mix(artA, artB, paintMask);
+        diffuseColor.rgb = mix(vec3(0.76, 0.41, 0.36), lacquer, 0.83 + 0.17 * edge);
+        diffuseColor.rgb *= 0.96 + 0.08 * nailNoise(vNailP * vec2(64.0, 7.0));
         float wetEdge = 1.0 - smoothstep(0.0, 0.035, abs(nailV - uPaint));
         wetEdge *= step(0.0, uPaint) * step(uPaint, 1.0);
         diffuseColor.rgb += wetEdge * 0.2;`
@@ -467,9 +481,9 @@ function buildEnvironment(renderer) {
       varying vec3 vDir;
       void main() {
         float h = vDir.y;
-        vec3 top = vec3(1.0, 0.975, 0.97);
-        vec3 mid = vec3(0.9, 0.9, 0.92);
-        vec3 low = vec3(0.52, 0.54, 0.58);
+        vec3 top = vec3(0.88, 0.80, 0.78);
+        vec3 mid = vec3(0.24, 0.20, 0.22);
+        vec3 low = vec3(0.11, 0.065, 0.07);
         vec3 c = h > 0.0 ? mix(mid, top, pow(h, 0.6)) : mix(mid, low, pow(-h, 0.7));
         gl_FragColor = vec4(c, 1.0);
       }`,
@@ -489,13 +503,16 @@ function buildEnvironment(renderer) {
     env.add(mesh);
     disposables.push(geometry, material);
   };
-  panel(12, 5, 2, 12, 8, 0xffffff, 6); // key softbox, above and in front
-  panel(3, 12, -14, 2, 4, 0xf4f6fa, 4); // tall strip on the left
-  panel(3, 10, 14, 1, -3, 0xe8eef6, 3); // rim from behind right
-  panel(10, 3, 0, -10, 6, 0xdde3ea, 1.6); // soft bounce from below
+  // Narrow strip reflections trace the C-curve of the gel.
+  panel(1.4, 10, -6, 2, 8, 0xfffafa, 12);
+  panel(0.5, 7, -7.6, 2, 8, 0xffffff, 6);
+  panel(5, 8, 7, 4, 3, 0xffe8de, 2.4);
+  panel(2, 9, 10, 1, -3, 0xf2f7ff, 6);
+  panel(11, 6, 1, 10, 3, 0xfffafa, 3.8);
+  panel(9, 4, 0, -8, 5, 0xffe4dc, 1.3);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const texture = pmrem.fromScene(env, 0.03).texture;
+  const texture = pmrem.fromScene(env, 0).texture;
   pmrem.dispose();
   disposables.forEach((item) => item.dispose());
   return texture;
@@ -529,7 +546,7 @@ export async function initScene({ container, state, pinProgress }) {
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 80);
   camera.position.set(0, 0, CAM_Z);
 
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.1);
+  const keyLight = new THREE.DirectionalLight(0xfff8f4, 1.55);
   keyLight.position.set(4, 6, 8);
   scene.add(keyLight);
 
@@ -552,6 +569,27 @@ export async function initScene({ container, state, pinProgress }) {
 
   /* ---------- nails ---------- */
   const rand = seededRandom(20260412);
+  // A soft footprint beneath each press-on, fading as the set lifts on scroll.
+  const shadowPlane = new THREE.PlaneGeometry(1.2, 1.75);
+  const shadowMaterial = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { strength: { value: 1 } },
+    vertexShader: `
+      varying vec2 local;
+      void main() {
+        local = position.xy;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      varying vec2 local;
+      uniform float strength;
+      void main() {
+        vec2 d = local * vec2(4.6, 2.38);
+        float a = exp(-dot(d, d));
+        gl_FragColor = vec4(0.25, 0.09, 0.11, strength * (0.22 * a + 0.23 * a * a));
+      }`,
+  });
   const geometries = {};
   const nails = NAILS.map((def, i) => {
     const geometry = geometries[def.shape] || (geometries[def.shape] = buildNailGeometry(SHAPES[def.shape]));
@@ -565,17 +603,17 @@ export async function initScene({ container, state, pinProgress }) {
       ...design(def.wear, "A"),
       ...design(def.paint, "B"),
       uPaint: { value: -0.12 },
-      uIntro: { value: -0.12 },
     };
     const mesh = new THREE.Mesh(geometry, makeNailMaterial(def, uniforms));
-    scene.add(mesh);
+    const shadow = new THREE.Mesh(shadowPlane, shadowMaterial);
+    scene.add(mesh, shadow);
     const axis = new THREE.Vector3(rand() - 0.5, rand() - 0.5, rand() - 0.5).normalize();
     return {
       mesh,
+      shadow,
       uniforms,
       axis,
       seed: { a: rand(), b: rand(), c: rand(), d: rand(), e: rand(), f: rand(), dir: rand() > 0.5 ? 1 : -1 },
-      introFrom: new THREE.Vector3(rand() - 0.5, rand() - 0.5, 0).normalize(),
     };
   });
   const N = nails.length;
@@ -738,25 +776,19 @@ export async function initScene({ container, state, pinProgress }) {
         o.heart = 0;
       },
       nail(i, o, c, n) {
-        const s = n.seed;
+        // Two arched rows, with individually sized thumbs and little fingers.
+        const col = i % 5 - 2;
+        const row = i < 5 ? 1 : -1;
         const r = c.center.r;
-        // Golden-angle spiral keeps the cluster evenly filled as it turns.
-        const ang = i * 2.39996 + c.time * 0.16 + c.p * 1.1;
-        const elev = Math.asin(1 - (2 * (i + 0.5)) / N) * 0.85;
-        const R = r * (0.45 + 0.55 * s.c);
+        const wave = Math.sin(c.time * 0.8 + n.seed.d * TAU);
         o.pos.set(
-          c.center.pos.x + Math.cos(ang) * Math.cos(elev) * R,
-          c.center.pos.y + Math.sin(elev) * R + Math.sin(c.time * 0.8 + s.d * 6) * r * 0.04,
-          Math.sin(ang) * Math.cos(elev) * R
+          c.center.pos.x + r * (col * 0.435 - row * 0.065),
+          c.center.pos.y + r * (row * 0.41 - 0.055 * col * col + 0.12 + wave * 0.024),
+          r * (0.09 * wave - 0.04 * col * col)
         );
-        // Keep the lacquered face mostly toward the camera so they read as nails.
-        euler.set(
-          -0.25 + Math.sin(c.time * 0.35 * (0.6 + s.e) + s.a * 6) * 0.4,
-          Math.sin(c.time * 0.4 * (0.6 + s.f) + s.b * 6) * 0.9,
-          s.c * TAU + c.time * 0.12 * s.dir
-        );
+        euler.set(-0.18 + wave * 0.1, col * 0.16 + Math.sin(c.time + i) * 0.22 + c.ptr.x * 0.22, -col * 0.19 - 0.09);
         o.q.setFromEuler(euler);
-        o.s = 1;
+        o.s = r * (0.72 - 0.04 * Math.abs(col) - 0.026 * col * row) / view.L;
         o.flat = 1;
       },
     },
@@ -973,7 +1005,6 @@ export async function initScene({ container, state, pinProgress }) {
   let lastScroll = window.scrollY;
   let velS = 0;
   let time = 0;
-  let introStart = -1;
   let frameAcc = 0;
   let frameCount = 0;
   let measureCountdown = 0;
@@ -1013,8 +1044,6 @@ export async function initScene({ container, state, pinProgress }) {
 
   const update = (dt) => {
     time += dt;
-    if (introStart < 0) introStart = time;
-    const intro = clamp((time - introStart) / 4.2);
 
     if (--measureCountdown <= 0) {
       measureSections();
@@ -1048,13 +1077,16 @@ export async function initScene({ container, state, pinProgress }) {
     // Pearl heart (fan rivet / flower centre)
     const hw = easeInOutCubic(w);
     heart.position.lerpVectors(ctxA.center.pos, ctxB.center.pos, hw);
-    const heartSize = lerp(ctxA.center.heart, ctxB.center.heart, hw) * easeOutCubic(clamp(intro * 1.5));
+    const heartSize = lerp(ctxA.center.heart, ctxB.center.heart, hw);
     heart.scale.setScalar(Math.max(1e-4, heartSize));
     heart.visible = heartSize > 1e-3;
     heart.rotation.y += dt * 0.2;
 
     // Swatch painting progress while the fan is pinned
     const paintQ = clamp((pinS - 0.2) / 0.6);
+
+    const lift = smoothstep(0, 0.48, scrollY / view.h);
+    shadowMaterial.uniforms.strength.value = 1 - lift;
 
     // Nails
     const stagger = 0.5;
@@ -1079,20 +1111,10 @@ export async function initScene({ container, state, pinProgress }) {
         spinQ.setFromAxisAngle(nail.axis, velNorm * 0.25);
         outQ.multiply(spinQ);
       }
-      let scale = lerp(nailA.s, nailB.s, wi);
+      const scale = lerp(nailA.s, nailB.s, wi);
       const flat = lerp(nailA.flat, nailB.flat, wi);
       const narrow = lerp(nailA.sx, nailB.sx, wi);
 
-      // Intro: nails drift in from around the cluster and paint themselves.
-      const li = clamp((intro - 0.12 - i * 0.035) / 0.42);
-      if (li < 1) {
-        const e = easeOutCubic(li);
-        outPos.x += nail.introFrom.x * view.S * 1.6 * (1 - e);
-        outPos.y += nail.introFrom.y * view.S * 1.6 * (1 - e);
-        outPos.z += view.S * 1.4 * (1 - e);
-        scale *= Math.max(0, easeOutBack(li));
-      }
-      nail.uniforms.uIntro.value = -0.12 + clamp((intro - 0.32 - i * 0.04) / 0.38) * 1.24;
       nail.uniforms.uPaint.value = -0.12 + clamp((paintQ * 5 - Math.floor(i / 2)) * 1.6) * 1.24;
 
       nail.mesh.position.copy(outPos);
@@ -1100,6 +1122,12 @@ export async function initScene({ container, state, pinProgress }) {
       const size = view.L * scale;
       nail.mesh.scale.set(size * narrow, size, size * flat);
       nail.mesh.visible = size > 1e-4;
+      nail.shadow.visible = lift < 1 && nail.mesh.visible;
+      if (nail.shadow.visible) {
+        nail.shadow.position.set(outPos.x + size * 0.05, outPos.y - size * 0.12, outPos.z - size * 0.36);
+        nail.shadow.rotation.z = nail.mesh.rotation.z;
+        nail.shadow.scale.setScalar(size);
+      }
     }
 
     // Pearls, gems & glitter drift with a depth-aware parallax
@@ -1114,15 +1142,17 @@ export async function initScene({ container, state, pinProgress }) {
         const t = time * PACE;
         dummy.position.set(it.nx * view.halfW * kz * 1.02 + Math.sin(t * 0.3 + it.phase) * 0.1, y, it.z);
         dummy.rotation.set(t * it.rx * spin, t * it.ry * spin, 0);
-        dummy.scale.setScalar(view.S * it.size * clamp(intro * 1.4));
+        dummy.scale.setScalar(view.S * it.size * lift);
         dummy.updateMatrix();
         mesh.setMatrixAt(j, dummy.matrix);
       }
       mesh.instanceMatrix.needsUpdate = true;
     };
+    pearls.visible = gems.visible = glitter.visible = lift > 0;
     fieldUpdate(pearls, pearlField, 0.3);
     fieldUpdate(gems, gemField, 1);
 
+    glitterUniforms.uPR.value = dpr * lift;
     glitterUniforms.uTime.value = time * 0.7;
     glitterUniforms.uScroll.value = worldScroll;
     glitterUniforms.uSpan.value.set(view.halfW, view.halfH);
@@ -1152,6 +1182,7 @@ export async function initScene({ container, state, pinProgress }) {
   const frame = (now) => {
     if (!running) return;
     rafId = requestAnimationFrame(frame);
+    if (document.documentElement.classList.contains("preparing")) return;
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
     update(dt);
@@ -1191,7 +1222,6 @@ export async function initScene({ container, state, pinProgress }) {
   }
   last = performance.now();
   time = 0;
-  introStart = -1;
   update(0);
   renderer.render(scene, camera);
   rafId = requestAnimationFrame(frame);
