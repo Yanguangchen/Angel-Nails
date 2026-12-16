@@ -11,25 +11,6 @@
       name="keywords"
       content="Angel Nails, nail salon Singapore, Roxy Square, manicure, pedicure, gelish, nail art, waxing, facial, IPL, eyelash extension"
     />
-    <style>
-      html.preparing body { visibility: hidden; }
-      html.preparing::after {
-        content: "Angel Nails";
-        position: fixed;
-        inset: 0;
-        z-index: 2147483647;
-        display: grid;
-        place-items: center;
-        background: #fff6f8;
-        color: #713041;
-        font: italic 2rem Georgia, serif;
-      }
-    </style>
-    <script>
-      // Keep navigation usable even if the application module never arrives.
-      document.documentElement.classList.add("preparing");
-      setTimeout(() => document.documentElement.classList.remove("preparing"), 4500);
-    </script>
     <link rel="canonical" href="https://angelnail.site/" />
     <meta property="og:site_name" content="Angel Nails" />
     <meta property="og:title" content="Angel Nails | Roxy Square, Singapore" />
@@ -172,6 +153,60 @@
     </script>
   </head>
   <body class="landing">
+    <div class="studio-loader" hidden role="progressbar" aria-label="Loading Angel Nails"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div><span>Angel Nails</span><span>Roxy Square / SG</span></div>
+      <div class="studio-meter">
+        <span class="studio-count">000</span><small>%</small>
+        <div class="studio-track"><i></i></div>
+      </div>
+      <div><span>Preparing the studio</span><span>#02-21</span></div>
+    </div>
+    <script>
+      // Start before the application module downloads. With scripting off the
+      // loader stays hidden and the normal page remains accessible.
+      (() => {
+        const root = document.documentElement;
+        const loader = document.querySelector(".studio-loader");
+        const count = loader.querySelector(".studio-count");
+        const bar = loader.querySelector(".studio-track i");
+        const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const start = performance.now();
+        let previous = start;
+        let shown = 0;
+        root.classList.add("preparing");
+        loader.hidden = false;
+
+        function release() {
+          loader.hidden = true;
+          root.classList.remove("preparing");
+        }
+        // Independent of animation frames, in case the module or an asset stalls.
+        const timeout = setTimeout(release, 4500);
+
+        function draw(now) {
+          if (!root.classList.contains("preparing")) return;
+          const ready = Number(loader.dataset.progress || 0);
+          // Estimate between milestones, reserving 100% for a settled view.
+          const estimate = reduced ? 0 : Math.min(40, 5 + (now - start) / 110);
+          const target = ready === 100 ? 100 : Math.min(96, ready + estimate);
+          const dt = Math.min(64, Math.max(0, now - previous));
+          previous = now;
+          shown = reduced ? target : Math.min(target, shown + dt * 0.105);
+          const value = Math.floor(shown);
+          count.textContent = String(value).padStart(3, "0");
+          loader.setAttribute("aria-valuenow", value);
+          bar.style.transform = `scaleX(${shown / 100})`;
+          if (value === 100) {
+            clearTimeout(timeout);
+            setTimeout(release, reduced ? 0 : 140);
+          } else {
+            requestAnimationFrame(draw);
+          }
+        }
+        requestAnimationFrame(draw);
+      })();
+    </script>
     <div class="scene3d" aria-hidden="true"></div>
     <div class="scroll-progress" aria-hidden="true"></div>
 

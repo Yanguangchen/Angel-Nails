@@ -48,14 +48,26 @@ $$(".hero-chip").forEach((chip) => {
   });
 });
 
-// Only wait for images in the opening viewport, never maps or lazy galleries.
-function revealHome(sceneReady) {
+// Only wait for the opening viewport. A failed resource can use its fallback.
+async function revealHome(sceneReady) {
+  const loader = document.querySelector(".studio-loader");
+  if (!loader) return;
   const images = Array.from(document.images).filter((image) => {
     const rect = image.getBoundingClientRect();
-    return rect.width && rect.bottom > 0 && rect.top < innerHeight;
+    return rect.width && rect.bottom > 0 && rect.top < innerHeight && rect.left < innerWidth && rect.right > 0;
   });
-  Promise.allSettled([sceneReady, document.fonts?.ready, ...images.map((image) => image.decode())])
-    .then(() => requestAnimationFrame(() => document.documentElement.classList.remove("preparing")));
+  let progress = 0;
+  const track = async (jobs, weight) => {
+    await Promise.allSettled(jobs);
+    progress += weight;
+    loader.dataset.progress = progress;
+  };
+  await Promise.all([
+    track([document.fonts?.ready], 12),
+    track(images.map((img) => img.decode()), 12),
+    track([sceneReady], 36),
+  ]);
+  loader.dataset.progress = 100;
 }
 
 revealHome(motionOn ? initChoreography() : null);
