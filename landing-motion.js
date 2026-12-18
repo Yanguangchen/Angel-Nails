@@ -22,9 +22,18 @@ const smoothstep = (a, b, v) => {
   return t * t * (3 - 2 * t);
 };
 
-/** Progress (0..1) of a pinned section: 0 when it locks, 1 when it releases. */
+// A small screen has room for the swatches or the list, but rarely both.
+const inlineScenes = matchMedia("(max-width: 899px), (max-height: 540px)");
+const fan = $('[data-anchor="fan"]');
+
+/** On phones, paint the fan as it enters, leaving the list in normal flow. */
 export const pinProgress = (el) => {
   if (!el) return 0;
+  if (inlineScenes.matches && fan) {
+    const r = fan.getBoundingClientRect();
+    const start = innerHeight - 48;
+    return clamp((start - r.top) / Math.max(1, start - Math.max(72, (innerHeight - r.height) * 0.32)));
+  }
   const rect = el.getBoundingClientRect();
   const span = rect.height - window.innerHeight;
   return span > 0 ? clamp(-rect.top / span) : rect.top < 0 ? 1 : 0;
@@ -33,6 +42,7 @@ export const pinProgress = (el) => {
 /** Shared with the 3D scene. */
 export const motionState = {
   pinEl: $(".scene-pin"),
+  inlineScenes,
 };
 
 /* ---------------------------------------------------------------
@@ -151,6 +161,7 @@ function initChoreography() {
   const pinItems = pinSection ? $$(".pin-item", pinSection) : [];
   const steps = $(".steps");
   const stepItems = steps ? $$(".step", steps) : [];
+  const firstDot = steps && $(".step-dot", steps);
   const band = $(".scroll-band");
   const gallery = $("#gallery-grid");
   const wideQuery = window.matchMedia("(min-width: 760px)");
@@ -185,7 +196,10 @@ function initChoreography() {
 
     if (steps && stepItems.length) {
       const r = steps.getBoundingClientRect();
-      const p = clamp((vh * 0.85 - r.top) / (r.height + vh * 0.5));
+      const dotSize = firstDot?.offsetHeight || 0;
+      const p = wideQuery.matches
+        ? clamp((vh * 0.85 - r.top) / (r.height + vh * 0.5))
+        : clamp((vh * 0.6 - r.top - dotSize / 2) / Math.max(1, r.height - dotSize));
       steps.style.setProperty("--steps-p", p.toFixed(4));
       const lit = p <= 0 ? -1 : Math.floor(p * (stepItems.length - 1) + 0.02);
       if (lit !== litSteps) {

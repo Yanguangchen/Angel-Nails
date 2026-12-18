@@ -1,7 +1,7 @@
 /* =====================================================================
  * Angel Nails — Three.js stage for the landing page
  *
- * One fixed, transparent WebGL canvas sits behind the page. As the
+ * One transparent WebGL canvas sits behind the wide layout. As the
  * visitor scrolls, every section with [data-scene] asks the stage for a
  * "formation": ten glossy press-on nails, pearls and glitter glide and
  * turn slowly from one arrangement to the next. Formations can
@@ -505,7 +505,7 @@ export async function initScene({ container, state, pinProgress }) {
     view.h = h;
     view.halfH = Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * CAM_Z;
     view.halfW = view.halfH * camera.aspect;
-    view.portrait = w / h < 0.9;
+    view.portrait = state.inlineScenes.matches || w / h < 0.9;
     view.S = Math.min(view.halfW, view.halfH);
     view.L = view.portrait ? view.S * 0.3 : view.S * 0.19;
   };
@@ -680,6 +680,17 @@ export async function initScene({ container, state, pinProgress }) {
     anchors[el.dataset.anchor] = el;
   });
 
+  // Phones only have room for illustrations in the dedicated art blocks.
+  // Move the same canvas into the visible block so it scrolls with the DOM,
+  // including during fast swipes when WebGL cannot keep up with scrolling.
+  const inlineSections = sections.filter(({ name }) => ["hero", "fan", "bloom"].includes(name));
+  const backdrop = container.parentElement;
+  const mount = (parent) => {
+    if (container.parentElement === parent) return;
+    parent.prepend(container);
+    measureView();
+  };
+
   const measureSections = () => {
     const y = window.scrollY;
     sections.forEach((s) => {
@@ -693,6 +704,7 @@ export async function initScene({ container, state, pinProgress }) {
   const anchorRect = (name, z = 0) => {
     const el = anchors[name];
     if (!el) return null;
+    if (state.inlineScenes.matches) return { x: 0, y: 0, w: 2 * view.halfW, h: 2 * view.halfH };
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return null;
     const k = (CAM_Z - z) / CAM_Z;
@@ -729,7 +741,7 @@ export async function initScene({ container, state, pinProgress }) {
         const wave = Math.sin(c.time * 0.83 + n.seed.d * TAU);
         const height = [0.92, 0.98, 1.06, 0.99, 0.84][i % 5];
         o.pos.set(
-          c.center.pos.x + r * (col * 0.534 - (view.portrait ? 0.1 : 0.02)),
+          c.center.pos.x + r * (col * 0.534 - (view.portrait && !state.inlineScenes.matches ? 0.1 : 0.02)),
           c.center.pos.y + r * ((view.portrait ? 0.19 : 0.42) - 0.072 * col * col + col * 0.052 + wave * 0.012),
           r * (0.028 * wave - 0.018 * col * col)
         );
@@ -770,7 +782,8 @@ export async function initScene({ container, state, pinProgress }) {
       anchor: "fan",
       layout(c) {
         const A = c.anchor || { x: view.halfW * 0.45, y: 0, w: view.halfW * 0.8, h: view.halfH * 1.2 };
-        const blade = Math.min(A.h * 0.6, A.w * (view.portrait ? 0.5 : 0.47));
+        const blade = state.inlineScenes.matches ? Math.min(A.h * 0.69, A.w * 0.404)
+          : Math.min(A.h * 0.6, A.w * (view.portrait ? 0.5 : 0.47));
         return { A, blade, pivotX: A.x, pivotY: A.y - blade * 0.5 };
       },
       center(o, c) {
@@ -896,7 +909,7 @@ export async function initScene({ container, state, pinProgress }) {
         const A = c.anchor;
         const r = c.center.r;
         const scale = A ? Math.min(1.5, Math.max(0.9, (Math.min(A.w, A.h) * 0.3) / view.L)) : 1.2;
-        const len = view.L * scale;
+        const len = state.inlineScenes.matches ? Math.min(A.w, A.h) * 0.32 : view.L * scale;
         const open = smoothstep(0.05, 0.42, c.p);
         const lean = lerp(1.2, 0.42, open);
         const a = (i / N) * TAU + c.time * 0.12;
@@ -912,7 +925,7 @@ export async function initScene({ container, state, pinProgress }) {
           c.center.pos.y + sa * r + axisY.y * len * 0.5,
           c.center.pos.z + axisY.z * len * 0.5
         );
-        o.s = scale;
+        o.s = len / view.L;
         o.flat = 0.8;
       },
     },
@@ -971,13 +984,12 @@ export async function initScene({ container, state, pinProgress }) {
     for (let i = 0; i < sections.length; i++) if (c >= sections[i].top) k = i;
     return k;
   };
-  const localOf = (i, c) => clamp((c - sections[i].top) / sections[i].height);
+  const localOf = (section, c) => clamp((c - section.top) / section.height);
 
-  const prepareContext = (ctx, index) => {
-    const section = sections[index];
+  const prepareContext = (ctx, section) => {
     const formation = FORMATIONS[section.name] || FORMATIONS.rest;
     ctx.time = time * PACE;
-    ctx.p = localOf(index, centerS);
+    ctx.p = localOf(section, centerS);
     ctx.pin = pinS;
     ctx.ptr = ptr;
     ctx.anchor = formation.anchor ? anchorRect(formation.anchor) : null;
@@ -992,6 +1004,18 @@ export async function initScene({ container, state, pinProgress }) {
 
   const update = (dt) => {
     time += dt;
+    const inline = state.inlineScenes.matches;
+    let active;
+    if (inline) {
+      active = inlineSections.find(({ name }) => {
+        const rect = anchors[name].getBoundingClientRect();
+        return rect.bottom > 0 && rect.top < innerHeight;
+      });
+      if (!active) return false;
+      mount(anchors[active.name]);
+    } else {
+      mount(backdrop);
+    }
 
     if (--measureCountdown <= 0) {
       measureSections();
@@ -1002,25 +1026,29 @@ export async function initScene({ container, state, pinProgress }) {
     const scrollY = window.scrollY;
     const center = scrollY + window.innerHeight * 0.5;
     // Low damping = the stage glides after the page instead of snapping to it.
-    centerS = damp(centerS, center, 2.2, dt);
-    pinS = damp(pinS, pinProgress(state.pinEl), 2.5, dt);
+    centerS = inline ? center : damp(centerS, center, 2.2, dt);
+    pinS = inline ? pinProgress(state.pinEl) : damp(pinS, pinProgress(state.pinEl), 2.5, dt);
     const vel = (scrollY - lastScroll) / Math.max(dt, 1e-3);
     lastScroll = scrollY;
     velS = damp(velS, vel, 3, dt);
     ptr.x = damp(ptr.x, ptr.tx, 3, dt);
     ptr.y = damp(ptr.y, ptr.ty, 3, dt);
-    const velNorm = clamp(velS / 2400, -1, 1);
+    const velNorm = inline ? 0 : clamp(velS / 2400, -1, 1);
 
     // Which two formations are we between?
     const k = sectionAt(centerS);
-    const t = k + localOf(k, centerS);
+    const t = k + localOf(sections[k], centerS);
     const u = t - 0.5;
     const base = Math.floor(u);
-    const w = smoothstep(0.06, 0.94, u - base);
+    const w = inline ? 0 : smoothstep(0.06, 0.94, u - base);
     const ia = clamp(base, 0, sections.length - 1);
     const ib = clamp(base + 1, 0, sections.length - 1);
-    const fa = prepareContext(ctxA, ia);
-    const fb = prepareContext(ctxB, ib);
+    const fa = prepareContext(ctxA, active || sections[ia]);
+    const fb = prepareContext(ctxB, active || sections[ib]);
+    if (active?.name === "bloom") {
+      const r = anchors.bloom.getBoundingClientRect();
+      ctxA.p = ctxB.p = clamp((innerHeight - r.top) / (innerHeight + r.height));
+    }
 
     // Pearl heart (fan rivet / flower centre)
     const hw = easeInOutCubic(w);
@@ -1033,7 +1061,7 @@ export async function initScene({ container, state, pinProgress }) {
     // Swatch painting progress while the fan is pinned
     const paintQ = clamp((pinS - 0.2) / 0.6);
 
-    const lift = smoothstep(0, 0.48, scrollY / view.h);
+    const lift = inline ? Number(active.name !== "hero") : smoothstep(0, 0.48, scrollY / view.h);
     shadowMaterial.uniforms.strength.value = 1 - lift;
 
     // Nails
@@ -1085,6 +1113,13 @@ export async function initScene({ container, state, pinProgress }) {
       }
     }
 
+    if (inline) {
+      pearls.visible = gems.visible = glitter.visible = false;
+      camera.position.set(0, 0, CAM_Z);
+      camera.lookAt(0, 0, 0);
+      return true;
+    }
+
     // Pearls, gems & glitter drift with a depth-aware parallax
     const worldScroll = (scrollY / view.h) * 2 * view.halfH;
     const fieldUpdate = (mesh, field, spin) => {
@@ -1116,6 +1151,7 @@ export async function initScene({ container, state, pinProgress }) {
     camera.position.x = damp(camera.position.x, ptr.x * 0.4, 1.5, dt);
     camera.position.y = damp(camera.position.y, -ptr.y * 0.24 + velNorm * -0.08, 1.5, dt);
     camera.lookAt(0, 0, 0);
+    return true;
   };
 
   const adaptQuality = (dt) => {
@@ -1140,7 +1176,7 @@ export async function initScene({ container, state, pinProgress }) {
     if (document.documentElement.classList.contains("preparing")) return;
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
-    update(dt);
+    if (!update(dt)) return;
     renderer.render(scene, camera);
     adaptQuality(dt);
   };
