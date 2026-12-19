@@ -1545,3 +1545,12 @@ body.nav-open {
   color: var(--muted);
 }
 
+
+.price-group {
+  margin: 28px 0 12px;
+  font-size: 1.05rem;
+}
+
+.price-group:first-of-type {
+  margin-top: 8px;
+}
